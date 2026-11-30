@@ -126,7 +126,7 @@ body.hf-lab [data-main="lab"],body.hf-inventory [data-main="inventory"],body.hf-
 .gitem{display:grid;grid-template-columns:32px minmax(0,1fr) 14px;gap:10px;align-items:center;text-align:left;width:100%;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
 .gitem b{display:block;font-size:.92rem}.gitem small{display:block;color:var(--muted);font-size:.8rem}.gic{font-size:1.25rem;text-align:center}.gar{color:var(--muted);font-size:1.2rem}
 .gtip{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--accent-soft);font-size:.86rem;line-height:1.4}
-.d-guide{order:-2}
+.d-guide{order:-2;grid-column:1/-1!important}.dgrid>.d-clock{align-self:start}
 @media (max-width:700px){
  dialog[open]{width:100vw!important;max-width:100vw!important;margin:auto 0 0 0!important;border-radius:22px 22px 0 0!important;max-height:92dvh!important;animation:dsheet .22s ease-out;padding-bottom:env(safe-area-inset-bottom,0px)}
  dialog[open]::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:8px auto -6px}
@@ -724,7 +724,7 @@ header.top::before{background:linear-gradient(90deg,var(--c-dash) 0 20%,var(--c-
 .dgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
 .dgrid>.card{min-width:0;margin:0}
 .d-clock{grid-column:span 4}.d-today{grid-column:span 8}
-.d-appts{grid-column:span 7}.d-cal{grid-column:span 5}
+.d-appts{grid-column:span 8}.d-cal{grid-column:span 5}
 .d-pay,.d-stock,.d-exp,.d-money{grid-column:span 6}
 @media (max-width:960px){.d-clock,.d-today{grid-column:span 6}.d-appts,.d-cal,.d-pay{grid-column:span 12}}
 @media (max-width:620px){.dgrid>*{grid-column:1/-1!important}.d-appts{order:3}.d-pay{order:4}.d-stock{order:5}.d-money{order:6}.d-cal{order:7}.d-exp{order:8}.d-clock{order:1}.d-today{order:2}}
@@ -6712,7 +6712,7 @@ function supSync(id){const inp=$(id);if(!inp)return;let sel=inp.previousElementS
   sel.innerHTML=`<option value="">— Choose supplier —</option>`+list.map(x=>`<option${x.toLowerCase()===v.toLowerCase()?" selected":""}>${esc(x)}</option>`).join("")+`<option value="+">+ Add other supplier…</option>`;
   if(v){const o=[...sel.options].find(o=>o.value.toLowerCase()===v.toLowerCase());if(o)sel.value=o.value}inp.hidden=true}
 /* updates install themselves: when a newer version is published, the app refreshes on its own at a safe moment */
-const APP_BUILD="ds-v203";let updShown=false,updTarget="",updTimer=null;
+const APP_BUILD="ds-v204";let updShown=false,updTarget="",updTimer=null;
 function updSafe(){if(document.querySelector("dialog[open]"))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(pvReal)return false;if(typeof window.__pend==="number"&&window.__pend)return false;return true}
 async function updApply(){if(!updTarget)return;
   if(document.visibilityState==="visible"&&!updSafe()){clearTimeout(updTimer);updTimer=setTimeout(updApply,5000);return}
