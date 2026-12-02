@@ -614,7 +614,8 @@ button.wa{font-family:inherit;font-weight:700;font-size:.88rem;cursor:pointer}bu
 .days{display:flex;flex-wrap:wrap;gap:6px}.days label{display:flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:.85rem;cursor:pointer}.days input{accent-color:var(--accent)}
 .line input.tm-t{font-size:.85rem}
 .line.tm,.lhead.tmh{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) 108px 200px 28px}
-@media (max-width:520px){.lhead.tmh{display:none}.line.tm{grid-template-columns:1fr 1fr 28px;grid-template-areas:"n n x" "t t t" "r p p";padding-bottom:8px;border-bottom:1px solid var(--line)}.line.tm .tm-n{grid-area:n}.line.tm .tm-t{grid-area:t}.line.tm .tm-r{grid-area:r}.line.tm .phone{grid-area:p}.line.tm .ldel{grid-area:x}}
+@media (max-width:520px){.lhead.tmh{display:none}.line.tm .tm-q{grid-area:q;width:100%;font:inherit;font-size:.85rem;border:1.5px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface);color:var(--ink)}
+.line.tm{grid-template-columns:1fr 1fr 28px;grid-template-areas:"n n x" "t t t" "r p p" "q q q";padding-bottom:8px;border-bottom:1px solid var(--line)}.line.tm .tm-n{grid-area:n}.line.tm .tm-t{grid-area:t}.line.tm .tm-r{grid-area:r}.line.tm .phone{grid-area:p}.line.tm .ldel{grid-area:x}}
 .line select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%;min-width:0;color:inherit}
 
 /* ===== brand colours per section ===== */
@@ -709,7 +710,7 @@ header.top>*{position:relative;z-index:1}
 .phone .cc{flex:none;width:118px;padding:8px 4px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:inherit;font-size:.85rem;text-overflow:ellipsis}
 .phone input{flex:1;min-width:0;width:auto!important}
 .line.tm .phone .cc{width:104px;padding:8px 2px}
-@media (max-width:560px){.grid2 .field:has(.phone){grid-column:1/-1}.line.tm{grid-template-areas:"n n x" "t t t" "r r r" "p p p"!important}}
+@media (max-width:560px){.grid2 .field:has(.phone){grid-column:1/-1}.line.tm{grid-template-areas:"n n x" "t t t" "r r r" "p p p" "q q q"!important}}
 
 /* ===== dashboard ===== */
 :root{--c-dash:#25587A;--c-dash-soft:#E1ECF4}
@@ -3655,12 +3656,12 @@ $("ap-set").addEventListener("click",()=>openSet());
 $("profBtn").addEventListener("click",()=>{openSet();setTimeout(()=>{const el=$("st-name");if(el){el.focus();el.scrollIntoView({block:"center"})}},60)});
 $("ap-team").addEventListener("click",()=>openTeam());
 const tmdlg=$("tmdlg");
-const tmLine=m=>{m=m||{role:"Dentist"};return `<div class="line tm"><div class="tmnw"><label class="tmpic" title="Add photo">${m.photo?`<img src="${esc(m.photo)}" alt="">`:`<span>📷</span>`}<input type="file" accept="image/*" class="tm-file" hidden></label><input type="hidden" class="tm-ph" value="${esc(m.photo||"")}"><input class="tm-n" value="${esc(m.name||"")}" placeholder="Name, e.g. Dr. Faizan" aria-label="Name"></div><input class="tm-t" value="${esc(m.title||"")}" placeholder="Title, e.g. Orthodontist" aria-label="Title"><select class="tm-r" aria-label="Role">${["Dentist","Assistant","Receptionist","Manager"].map(r=>`<option${r===m.role?" selected":""}>${r}</option>`).join("")}</select>${(()=>{const [c,v]=splitPhone(m.phone||"");return `<div class="phone"><select class="tm-cc cc" aria-label="Country code">${ccOpts(c)}</select><input class="tm-p" type="tel" inputmode="tel" value="${esc(v)}" placeholder="${ccHint(c)}" aria-label="WhatsApp number"></div>`})()}<button type="button" class="ldel" data-lrm aria-label="Remove">×</button></div>`};
+const tmLine=m=>{m=m||{role:"Dentist"};return `<div class="line tm"><div class="tmnw"><label class="tmpic" title="Add photo">${m.photo?`<img src="${esc(m.photo)}" alt="">`:`<span>📷</span>`}<input type="file" accept="image/*" class="tm-file" hidden></label><input type="hidden" class="tm-ph" value="${esc(m.photo||"")}"><input class="tm-n" value="${esc(m.name||"")}" placeholder="Name, e.g. Dr. Faizan" aria-label="Name"></div><input class="tm-t" value="${esc(m.title||"")}" placeholder="Title, e.g. Orthodontist" aria-label="Title"><select class="tm-r" aria-label="Role">${["Dentist","Assistant","Receptionist","Manager"].map(r=>`<option${r===m.role?" selected":""}>${r}</option>`).join("")}</select>${(()=>{const [c,v]=splitPhone(m.phone||"");return `<div class="phone"><select class="tm-cc cc" aria-label="Country code">${ccOpts(c)}</select><input class="tm-p" type="tel" inputmode="tel" value="${esc(v)}" placeholder="${ccHint(c)}" aria-label="WhatsApp number"></div>`})()}<textarea class="tm-q" rows="2" placeholder="Degrees for bills, one per line (e.g. BDS (RDS) Pakistan)" aria-label="Degrees for bills">${esc(m.quals||(m.name?dentQuals(m.name):""))}</textarea><button type="button" class="ldel" data-lrm aria-label="Remove">×</button></div>`};
 function openTeam(){const t=S().team;$("tm-lines").innerHTML=(t.length?t:[{role:"Dentist"}]).map(tmLine).join("");$("tm-err").hidden=true;openD(tmdlg)}
 $("tm-add").addEventListener("click",()=>{$("tm-lines").insertAdjacentHTML("beforeend",tmLine({role:"Assistant"}));$("tm-lines").lastElementChild.querySelector(".tm-n").focus()});
 $("tm-lines").addEventListener("change",async e=>{const tf=e.target.closest(".tm-file");if(tf&&tf.files&&tf.files[0]){try{const d=await avatarFrom(tf.files[0]),ln=tf.closest(".line");ln.querySelector(".tm-ph").value=d;ln.querySelector(".tmpic").innerHTML=`<img src="${d}" alt="">`+`<input type="file" accept="image/*" class="tm-file" hidden>`}catch(x){toast("Couldn't read that photo.")}return}const s=e.target.closest(".tm-cc");if(s)s.parentNode.querySelector(".tm-p").placeholder=ccHint(s.value)});
 $("tm-lines").addEventListener("click",e=>{if(e.target.closest("[data-lrm]"))e.target.closest(".line").remove()});
-$("tmForm").addEventListener("submit",e=>{e.preventDefault();const team=[...$("tm-lines").querySelectorAll(".line")].map(r=>({photo:r.querySelector(".tm-ph").value||"",name:r.querySelector(".tm-n").value.trim(),title:r.querySelector(".tm-t").value.trim(),role:r.querySelector(".tm-r").value,phone:composePhone(r.querySelector(".tm-cc").value,r.querySelector(".tm-p").value)})).filter(m=>m.name);
+$("tmForm").addEventListener("submit",e=>{e.preventDefault();const team=[...$("tm-lines").querySelectorAll(".line")].map(r=>({photo:r.querySelector(".tm-ph").value||"",name:r.querySelector(".tm-n").value.trim(),title:r.querySelector(".tm-t").value.trim(),role:r.querySelector(".tm-r").value,quals:(r.querySelector(".tm-q")||{value:""}).value.trim(),phone:composePhone(r.querySelector(".tm-cc").value,r.querySelector(".tm-p").value)})).filter(m=>m.name);
   const bad=team.find(m=>m.phone&&!waNum(m.phone));if(bad){$("tm-err").textContent=`Check ${bad.name}'s number, for example 0311 0053535.`;$("tm-err").hidden=false;return}
   saveSet({...SET,team});tmdlg.close();toast("Team saved")});
 $("apView").addEventListener("click",e=>{
@@ -4270,7 +4271,8 @@ const INV_CSS=`
 .inv .psum .t{background:#EEF2F1;color:#1d2b28}.inv .psum .p{background:#E3F2E8;color:#1F6B45;border-color:#9FD3B4}.inv .psum .d{background:#FDECEA;color:#A4231B;border-color:#F0A9A2}.inv .psum .d.z{background:#E3F2E8;color:#1F6B45;border-color:#9FD3B4}
 .inv .stamp{display:inline-block;margin-top:6px;padding:5px 14px;border:3px solid;border-radius:8px;font-weight:800;font-size:15px;letter-spacing:.1em;transform:rotate(-3deg)}.inv .stamp.due{color:#A4231B;border-color:#A4231B}.inv .stamp.ok{color:#1F6B45;border-color:#1F6B45}
 .inv .docs{display:flex;justify-content:space-between;gap:20px;margin:0 36px;padding:10px 0 12px;border-top:1px solid #dde6e3;border-bottom:1px solid #dde6e3}
-.inv .docs .dc{flex:1;min-width:0}.inv .docs .dc.r{text-align:right}.inv .docs b{display:block;font-size:14px;color:#0F4F45}.inv .docs span{display:block;font-size:10.5px;color:#5b6b67;line-height:1.4}
+.inv .docs .dc{flex:1;min-width:0}.inv .docs .dc.r{text-align:right}
+.inv .docs .dc.c{text-align:center}.inv .docs b{display:block;font-size:14px;color:#0F4F45}.inv .docs span{display:block;font-size:10.5px;color:#5b6b67;line-height:1.4}
 .inv .olp{margin:16px 36px 0;border:1px solid #cfe0db;border-radius:10px;overflow:hidden;break-inside:avoid}
 .inv .olh{display:flex;justify-content:space-between;align-items:baseline;background:#0F4F45;color:#fff;padding:7px 12px}.inv .olh span{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.inv .olh em{font-style:normal;font-size:10.5px;opacity:.85}
 .inv .olg{display:grid;grid-template-columns:2.1fr 1fr 1fr 1fr;background:#F6FAF9}.inv .olc{padding:9px 12px;border-left:1px solid #dde8e5;font-size:10.5px;color:#3d4d49;line-height:1.45}.inv .olc:first-child{border-left:0}
@@ -4322,7 +4324,9 @@ const INV_CSS=`
 function clinicDocs(){const c=S().clinic,al=CLINIC==="alawan"||!CLINIC,EXC="Incharge / Consultant, Executive Clinic,\nGandhara University Peshawar",noPGT=d=>al?d.map(x=>{let ls=String(x.lines||"").replace(/MDS\s*\(PGT\)/ig,"MDS");if(/^MDS$/m.test(ls)&&/^Oral (&|and) Maxillofacial Prosthodontist$/mi.test(ls))ls=ls.split("\n").filter(l=>!/^Oral (&|and) Maxillofacial Prosthodontist$/i.test(l)).map(l=>l==="MDS"?"MDS (Oral & Maxillofacial Prosthodontist)":l).join("\n");if(/faizan/i.test(x.name||"")){if(!/Gandhara/i.test(ls))ls+="\n"+EXC;ls=ls.replace(/^C Implant$/m,"C Implant and GBR")}return {...x,lines:ls}}):d;if(Array.isArray(c.docs))return noPGT(c.docs);
   if(al)return [{name:"Dr. M. Faizan Malik",lines:"BDS (RDS)\nC Implant and GBR\nMDS (Oral & Maxillofacial Prosthodontist)\n"+EXC},{name:"Dr. Shazia Sami",lines:"BDS (RDS)\nC Implant\nD-Ortho\nConsultant Dental Surgeon\nFor Ladies & Children"}];return []}
 function clinicContact(){const c=S().clinic;const al=CLINIC==="alawan"||!CLINIC;return {web:c.web??(al?"al-awan-dental-clinic.business.site":""),fb:c.fb??(al?"facebook.com/alawandentalclinic":""),email:c.email??(al?"alawandentalclinic@gmail.com":""),addr:c.address??(al?"Saddique Colony, Eidgah Road, near Sui Gas Office, Faqirabad, Peshawar City, Pakistan":""),map:c.map??(al?"https://maps.app.goo.gl/z4J85xYLciUD9vZZ7":"")}}
-function invDocsHTML(){const d=clinicDocs();if(!d.length)return "";return `<div class="docs">${d.slice(0,3).map((x,i)=>`<div class="dc${i===d.length-1&&d.length>1?" r":""}"><b>${esc(x.name)}</b>${String(x.lines||"").split("\n").filter(Boolean).map(l=>`<span>${esc(l)}</span>`).join("")}</div>`).join("")}</div>`}
+function dentQuals(n){if(!n)return "";const m=(S().team||[]).find(x=>x.name===n);if(m&&String(m.quals||"").trim())return String(m.quals).trim();if((CLINIC==="alawan"||!CLINIC)&&/wahaj/i.test(n))return "BDS (RDS) Pakistan\nMSc Edinburgh\nPhD Brazil";return ""}
+function dentDoc(n){if(!n)return null;const key=w=>String(w||"").toLowerCase().replace(/^dr\.?\s*/,"").split(/[^a-z]+/).filter(x=>x.length>3);const k=key(n);if(!k.length)return null;if(clinicDocs().some(x=>key(x.name).some(w=>k.includes(w))))return null;const q=dentQuals(n);return {name:/^dr\b/i.test(n)?n:"Dr. "+n,lines:q}}
+function invDocsHTML(dent){let d=clinicDocs();const md=dentDoc(dent);if(md){d=d.length>=2?[d[0],md,...d.slice(1)]:[...d,md]}if(!d.length)return "";d=d.slice(0,3);return `<div class="docs">${d.map((x,i)=>`<div class="dc${i===d.length-1&&d.length>1?" r":i>0?" c":""}"><b>${esc(x.name)}</b>${String(x.lines||"").split("\n").filter(Boolean).map(l=>`<span>${esc(l)}</span>`).join("")}</div>`).join("")}</div>`}
 const AL_PAY="Habib Bank Ltd (HBL)\nAccount title: MUHAMMAD FAIZAN\nAccount no: 02247991856303\nIBAN: PK59HABB0002247991856303\nBranch: Peshawar Cantt\n\nNayaPay\n03459148761\nMuhammad Faizan Malik\n\nEasypaisa\n03459148761\nMuhammad Faizan Malik\n\nSadaPay\n03459148761\nMuhammad Faizan Malik";
 function clinicPayTxt(){const c=S().clinic;return c.payInfo??((CLINIC==="alawan"||!CLINIC)?AL_PAY:"")}
 function clinicPay(){return clinicPayTxt().split(/\n\s*\n/).map(b=>b.split("\n").map(x=>x.trim()).filter(Boolean)).filter(a=>a.length).map(a=>({name:a[0],lines:a.slice(1)}))}
@@ -4356,7 +4360,7 @@ function invoiceInner(b){b=billOut(b);
 <div class="bar"></div>
 <div class="hd"><div class="brand">${logo?`<img src="${esc(logo)}" alt="">`:""}<div><p class="cn">${esc(c.name)}</p>${c.tagline?`<p class="tag">${esc(c.tagline)}</p>`:""}<div class="ci">Phone / WhatsApp: ${esc(c.phone)}<br>${esc(openDaysText())} · ${esc(fmtTime(c.open))} – ${esc(fmtTime(c.close))}</div></div></div>
 <div class="ttl"><h1>BILL</h1><p>No. <b>${esc(b.no||"")}</b></p><p>Date: <b>${esc(fmtDate(b.date))}</b></p><span class="stamp ${t.bal>0?"due":"ok"}">${t.bal>0?"PAYMENT DUE":"PAID IN FULL"}</span></div></div>
-${invDocsHTML()}
+${invDocsHTML((()=>{try{return billDentist({...b,id:b.id||""})}catch(e){return ""}})())}
 <div class="psum${t.sub>t.total?"":" p3"}"><div class="a"><small>${t.sub>t.total?"Actual bill":"Total bill"}</small><b>${rs(t.sub)}</b><span>${pl((b.items||[]).length,"item")}</span></div>${t.sub>t.total?`<div class="t"><small>After discount</small><b>${rs(t.total)}</b><span>− ${rs(t.sub-t.total)} discount</span></div>`:""}<div class="p"><small>Paid</small><b>${rs(t.paid)}</b><span>${pl((b.payments||[]).length,"payment")}</span></div><div class="d${t.bal>0?"":" z"}"><small>Due</small><b>${rs(t.bal)}</b><span>${t.bal>0?"pending":"fully paid ✓"}</span></div></div>
 <div class="pt"><div><span>Patient</span><b>${esc(b.patientName||"")}</b></div><div><span>File no.</span>${esc(p.fileNo||"—")}</div>
 <div><span>Mobile</span>${esc(b.phone||p.phone||"—")}</div><div><span>Age / sex</span>${esc([p.age?p.age+" y":"",p.gender||""].filter(Boolean).join(" · ")||"—")}</div>
@@ -4424,7 +4428,7 @@ function planBillInner(pid,sel,disc){const p=P[pid]||{},pl0=planOf(p),pl=sel?{..
 <div class="bar"></div>
 <div class="hd"><div class="brand">${logo?`<img src="${esc(logo)}" alt="">`:""}<div><p class="cn">${esc(c.name)}</p>${c.tagline?`<p class="tag">${esc(c.tagline)}</p>`:""}<div class="ci">Phone / WhatsApp: ${esc(c.phone)}<br>${esc(openDaysText())} · ${esc(fmtTime(c.open))} – ${esc(fmtTime(c.close))}</div></div></div>
 <div class="ttl"><h1>TREATMENT BILL</h1><p>File no. <b>${esc(p.fileNo||"—")}</b></p><p>Date: <b>${esc(fmtDate(today))}</b></p><span class="stamp ${bal>0?"due":"ok"}">${bal>0?"PAYMENT DUE":"PAID IN FULL"}</span></div></div>
-${invDocsHTML()}
+${invDocsHTML(pl&&pl.dentist||"")}
 <div class="psum${cl.disc?"":" p3"}"><div class="a"><small>${cl.disc?"Actual bill":"Total bill"}</small><b>${rs(cl.sub)}</b><span>${cl.n} item${cl.n===1?"":"s"}</span></div>${cl.disc?`<div class="t"><small>After discount</small><b>${rs(cl.total)}</b><span>− ${rs(cl.disc)} discount</span></div>`:""}<div class="p"><small>Paid</small><b>${rs(paid)}</b><span>so far</span></div><div class="d${bal>0?"":" z"}"><small>Due</small><b>${rs(bal)}</b><span>${bal>0?"pending":"fully paid ✓"}</span></div></div>
 <div class="pt"><div><span>Patient</span><b>${esc(p.name||"")}</b></div><div><span>Mobile</span>${esc(p.phone||"—")}</div><div><span>Age / sex</span>${esc([p.age?p.age+" y":"",p.gender||""].filter(Boolean).join(" · ")||"—")}</div>${pl.dentist?`<div><span>Dentist</span>${esc(pl.dentist)}</div>`:""}</div>
 <table><thead><tr><th style="width:30px">#</th><th>Treatment</th><th style="width:90px">Teeth</th><th class="r" style="width:40px">Qty</th><th class="r" style="width:84px">Rate</th><th class="r" style="width:96px">Cost</th><th class="r" style="width:110px">Status</th></tr></thead><tbody>${rows}</tbody></table>
@@ -4667,7 +4671,7 @@ function proposalInner(pid,opt){opt=opt||{};const p=P[pid],pl=propOf(p),cl=planC
 <div class="bar"></div>
 <div class="hd"><div class="brand">${logo?`<img src="${esc(logo)}" alt="">`:""}<div><p class="cn">${esc(c.name)}</p>${c.tagline?`<p class="tag">${esc(c.tagline)}</p>`:""}<div class="ci">Phone / WhatsApp: ${esc(c.phone)}<br>${esc(openDaysText())} · ${esc(fmtTime(c.open))} – ${esc(fmtTime(c.close))}</div></div></div>
 <div class="ttl"><h1>PROPOSED<br>TREATMENT PLAN</h1>${pl.name&&(p.propAlts||[]).length?`<p>Option: <b>${esc(pl.name)}</b></p>`:""}<p>No. <b>${esc(proposalNo(p,pl))}</b></p><p>Date: <b>${esc(fmtDate(today))}</b></p><p>Valid until: <b>${esc(fmtDate(valid))}</b></p></div></div>
-${invDocsHTML()}
+${invDocsHTML((pl&&pl.dentist)||(planOf(p)||{}).dentist||"")}
 <div class="pt"><div><span>Patient</span><b>${esc(p.name||"")}</b></div><div><span>File no.</span>${esc(p.fileNo||"—")}</div>
 <div><span>Mobile</span>${esc(p.phone||"—")}</div><div><span>Age / sex</span>${esc([p.age?p.age+" y":"",p.gender||""].filter(Boolean).join(" · ")||"—")}</div>
 ${pl.dentist?`<div><span>Prepared by</span><em style="font-style:normal">${esc(pl.dentist)}${dm&&dm.title?`<br><small style="color:#5b6b67">${esc(dm.title)}</small>`:""}</em></div>`:""}${p.alerts?`<div><span>Medical</span>${esc(p.alerts)}</div>`:""}</div>
@@ -6715,7 +6719,7 @@ function supSync(id){const inp=$(id);if(!inp)return;let sel=inp.previousElementS
   sel.innerHTML=`<option value="">— Choose supplier —</option>`+list.map(x=>`<option${x.toLowerCase()===v.toLowerCase()?" selected":""}>${esc(x)}</option>`).join("")+`<option value="+">+ Add other supplier…</option>`;
   if(v){const o=[...sel.options].find(o=>o.value.toLowerCase()===v.toLowerCase());if(o)sel.value=o.value}inp.hidden=true}
 /* updates install themselves: when a newer version is published, the app refreshes on its own at a safe moment */
-const APP_BUILD="ds-v205";let updShown=false,updTarget="",updTimer=null;
+const APP_BUILD="ds-v206";let updShown=false,updTarget="",updTimer=null;
 function updSafe(){if(document.querySelector("dialog[open]"))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(pvReal)return false;if(typeof window.__pend==="number"&&window.__pend)return false;return true}
 async function updApply(){if(!updTarget)return;
   if(document.visibilityState==="visible"&&!updSafe()){clearTimeout(updTimer);updTimer=setTimeout(updApply,5000);return}
