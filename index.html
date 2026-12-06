@@ -2317,7 +2317,8 @@ const NEWS=[
 ];
 const newsKey=()=>"ds-news-"+(typeof CLINIC!=="undefined"?CLINIC:"")+"-"+((typeof me!=="undefined"&&me&&me.uid)||"");
 let newsShown=false;
-function newsMaybe(){try{if(newsShown||!me||!me.uid||TOUR.i>=0)return;if(typeof SET_LOADED!=="undefined"&&!SET_LOADED)return;const tk=localStorage.getItem(TOUR.key());if(!tk||(tk==="existing"&&TOUR_FORCE.test(String(S().clinic.name||""))))return;const seen=+localStorage.getItem(newsKey())||0;if(seen>=NEWS_V)return;newsShown=true;setTimeout(()=>{if(TOUR.i<0&&typeof main!=="undefined"&&main==="dashboard"&&![...document.querySelectorAll("dialog[open]")].length)newsOpen(seen);else newsShown=false},2200)}catch(e){}}
+let urlTourDone=false;function urlTour(){try{if(urlTourDone||!me||!me.uid)return;const q=new URLSearchParams(location.search);const t=q.get("tour"),n=q.get("news");if(!t&&!n)return;if(typeof SET_LOADED!=="undefined"&&!SET_LOADED)return;urlTourDone=true;try{history.replaceState(null,"",location.pathname)}catch(e){}setTimeout(()=>{if(t)TOUR.start();else newsOpen(0)},1200)}catch(e){}}
+function newsMaybe(){urlTour();if(urlTourDone&&TOUR.i<0&&new URLSearchParams(location.search).get("tour"))return;try{if(newsShown||!me||!me.uid||TOUR.i>=0)return;if(typeof SET_LOADED!=="undefined"&&!SET_LOADED)return;const tk=localStorage.getItem(TOUR.key());if(!tk||(tk==="existing"&&TOUR_FORCE.test(String(S().clinic.name||""))))return;const seen=+localStorage.getItem(newsKey())||0;if(seen>=NEWS_V)return;newsShown=true;setTimeout(()=>{if(TOUR.i<0&&typeof main!=="undefined"&&main==="dashboard"&&![...document.querySelectorAll("dialog[open]")].length)newsOpen(seen);else newsShown=false},2200)}catch(e){}}
 function newsOpen(seen){const L=NEWS.filter(n=>n.v>(seen||0));if(!L.length)return;const d=$("newsdlg");$("news-list").innerHTML=L.map((n,k)=>`<div class="nwi"><span class="nwic">${n.ic}</span><div><b>${esc(n.t)}</b><p>${esc(n.x)}</p>${n.show?`<button type="button" class="btn small" data-nwshow="${NEWS.indexOf(n)}">Show me →</button>`:""}</div></div>`).join("");try{localStorage.setItem(newsKey(),String(NEWS_V))}catch(e){}openD(d)}
 /* ===== Guided onboarding tour: each step moves on only when the user does it ===== */
 const TOUR=(()=>{
@@ -6841,7 +6842,7 @@ function supSync(id){const inp=$(id);if(!inp)return;let sel=inp.previousElementS
   sel.innerHTML=`<option value="">— Choose supplier —</option>`+list.map(x=>`<option${x.toLowerCase()===v.toLowerCase()?" selected":""}>${esc(x)}</option>`).join("")+`<option value="+">+ Add other supplier…</option>`;
   if(v){const o=[...sel.options].find(o=>o.value.toLowerCase()===v.toLowerCase());if(o)sel.value=o.value}inp.hidden=true}
 /* updates install themselves: when a newer version is published, the app refreshes on its own at a safe moment */
-const APP_BUILD="ds-v209";let updShown=false,updTarget="",updTimer=null;
+const APP_BUILD="ds-v210";let updShown=false,updTarget="",updTimer=null;
 function updSafe(){if(document.querySelector("dialog[open]"))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(pvReal)return false;if(typeof window.__pend==="number"&&window.__pend)return false;return true}
 /* Updates never interrupt someone using the app: a new version loads when the app is next opened
    (fresh start, or coming back after 30+ minutes away), or straight away if they tap "Update now". */
