@@ -1362,7 +1362,7 @@ var iv=setInterval(function(){try{var ready=(typeof CLINIC!=="undefined"&&CLINIC
     <form id="loginForm" novalidate>
       <p class="loginnet" id="loginNet" hidden>No internet right now. Signing in needs internet. Once you're signed in (with "Remember me" ticked) the app keeps working offline.</p>
       <div class="lrole sm" id="lrole" role="group" aria-label="Login type"><button type="button" data-lr="staff" aria-pressed="true">Staff login</button><button type="button" data-lr="admin" aria-pressed="false">Admin login</button></div>
-      <div class="field"><label for="lcode">Clinic name</label><input id="lcode" autocomplete="organization" autocapitalize="words" spellcheck="false" placeholder="e.g. Al Awan Dental Clinic"></div>
+      <div class="field"><label for="lcode">Clinic code</label><input id="lcode" autocomplete="organization" autocapitalize="none" spellcheck="false" placeholder="e.g. alawan"></div>
       <div class="field"><label for="le">Username</label><input id="le" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Your username (or email)"></div>
       <div class="field"><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password"></div>
       <label class="remember"><input type="checkbox" id="lremember" checked> Remember me on this device</label>
@@ -5709,13 +5709,6 @@ function pwFlush(){if(!pwPending||!MEM||!CLINIC)return;const p=pwPending;pwPendi
 async function pwLoad(){pwBook={};try{const sn=await pwCol().get();for(const d of sn.docs)pwBook[d.id]=d.data()}catch(e){pwBook=null}}
 const userEmail=(u,code)=>u.includes("@")?u.trim().toLowerCase():`${u.trim().toLowerCase()}@${code}.${USER_DOMAIN}`;
 const slugCode=v=>String(v||"").toLowerCase().replace(/[^a-z0-9]+/g,"").slice(0,20);
-/* Sign in with the clinic's NAME: clinicNames/{key} → {code}. Each clinic's admin keeps its own names listed. */
-const NM_STOP=/\b(the|dental|dentist|dentists|dentistry|clinic|clinics|centre|center|care|hospital|and|of|dr|doctor|doctors|surgery|studio|house)\b/g;
-function nameKeys(n){const a=String(n||"").toLowerCase(),k1=a.replace(/[^a-z0-9]+/g,""),k2=a.replace(/[^a-z0-9 ]+/g," ").replace(NM_STOP," ").replace(/[^a-z0-9]+/g,"");return [...new Set([k1,k2].filter(k=>k&&k.length>=3))].map(k=>k.slice(0,60))}
-async function codeFromName(v){const raw=String(v||"").trim();if(!raw)return "";try{const cn=localStorage.getItem("ds-cname"),cc=localStorage.getItem("ds-code");if(cn&&cc&&raw.toLowerCase()===cn.toLowerCase())return cc}catch(e){}if(nameKeys(raw).some(k=>k==="alawan"||k==="alawandentalclinic"))return "alawan";try{const db0=firebase.firestore();for(const k of nameKeys(raw)){try{const d=await db0.collection("clinicNames").doc(k).get();if(d.exists&&d.data().code)return d.data().code}catch(e){}}}catch(e){}return slugCode(raw)}
-async function nameMapSync(){try{const db0=firebase.firestore(),put=(name,code)=>{for(const k of nameKeys(name))db0.collection("clinicNames").doc(k).set({code,name:String(name).slice(0,80)},{merge:true}).catch(()=>{})};
-  if(typeof isSuper==="function"&&isSuper()){const qs=await db0.collection("clinics").get();qs.forEach(d=>{const x=d.data()||{};if(x.name)put(x.name,d.id)});put("Al Awan Dental Clinic","alawan");put("Al Awan","alawan")}
-  else if(CLINIC&&typeof myRole==="function"&&myRole()==="admin"){if(CDOC&&CDOC.name)put(CDOC.name,CLINIC);try{const nm=S().clinic.name;if(nm)put(nm,CLINIC)}catch(e){}}}catch(e){}}
 const okUser=v=>/^[a-z0-9._-]{3,30}$/.test(v);
 function secAuth(){const a=firebase.apps.find(x=>x.name==="ds-sec")||firebase.initializeApp(FIREBASE_CONFIG,"ds-sec");return a.auth()}
 async function makeLogin(email,pw){const au=secAuth();const cr=await au.createUserWithEmailAndPassword(email,pw);const uid=cr.user.uid;try{await au.signOut()}catch(e){}return uid}
@@ -6270,7 +6263,7 @@ async function enterClinic(u,seq){
 function openWorkspace(u,code,mem,seq){
   if(lsGet("ds-lockfix1")!=="1"){lsSet("ds-lockfix1","1");lsSet("ds-locked-"+u.uid,null)}
   if(false){const st=lsGet("ds-ao"),lim=(st!==null&&st!==""&&+st>=0?+st:AO_DEF)*60000,last=+lsGet("ds-last-"+u.uid)||0;if(lim&&last&&Date.now()-last>=lim)lsSet("ds-locked-"+u.uid,"1")}
-  CLINIC=code;MEM=mem;useClinicDefaults(code,CDOC);setTimeout(nameMapSync,6000);try{localStorage.setItem("ds-code",code);if(CDOC&&CDOC.name)localStorage.setItem("ds-cname",CDOC.name)}catch(e){}setTimeout(pwFlush,1500);setTimeout(()=>seenPing(true),4000);setTimeout(sgFromUrl,1200);
+  CLINIC=code;MEM=mem;useClinicDefaults(code,CDOC);try{localStorage.setItem("ds-code",code);if(CDOC&&CDOC.name)localStorage.setItem("ds-cname",CDOC.name)}catch(e){}setTimeout(pwFlush,1500);setTimeout(()=>seenPing(true),4000);setTimeout(sgFromUrl,1200);
   const legacy=code==="alawan";db={collection:n=>legacy?fsRoot.collection(n):fsRoot.collection("clinics").doc(code).collection(n)};
   me={by:mem.username||u.email,uid:u.uid};myName=mem.name||mem.username||u.email;
   document.body.classList.add("ws-on");hideGate();$("login").hidden=true;$("who").hidden=false;$("whoName").textContent=myName;canWrite=true;$("notice").hidden=true;
@@ -6635,21 +6628,20 @@ for(const ev of ["pointerdown","keydown","wheel","touchstart"])window.addEventLi
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&aoUid)aoCheck()});
 $("aoStay").addEventListener("click",()=>{aoTouch(true);$("aoBar").hidden=true});
 /* sign in */
-$("lcode").value=lsGet("ds-cname")||lsGet("ds-code")||"";try{const qc=new URLSearchParams(location.search).get("c");if(qc){$("lcode").value=slugCode(qc);history.replaceState(null,"",location.pathname)}}catch(e){}$("lremember").checked=lsGet("ds-remember")!=="0";$("le").value=lsGet("ds-remember")!=="0"?(lsGet("ds-user")||""):"";
+$("lcode").value=lsGet("ds-code")||"";try{const qc=new URLSearchParams(location.search).get("c");if(qc){$("lcode").value=slugCode(qc);history.replaceState(null,"",location.pathname)}}catch(e){}$("lremember").checked=lsGet("ds-remember")!=="0";$("le").value=lsGet("ds-remember")!=="0"?(lsGet("ds-user")||""):"";
 $("lrole").addEventListener("click",e=>{const b=e.target.closest("[data-lr]");if(!b)return;wantRole=b.dataset.lr;for(const x of document.querySelectorAll("[data-lr]"))x.setAttribute("aria-pressed",String(x===b));lsSet("aa-lr",wantRole)});
 if(lsGet("aa-lr")==="admin")document.querySelector('[data-lr="admin"]').click();
 $("ltab").addEventListener("click",e=>{const b=e.target.closest("[data-lt]");if(!b)return;for(const x of document.querySelectorAll("[data-lt]"))x.setAttribute("aria-pressed",String(x===b));$("loginForm").hidden=b.dataset.lt!=="in";$("regForm").hidden=b.dataset.lt!=="reg";$("loginErr").hidden=true});
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const err=$("loginErr");err.hidden=true;
-  const user=$("le").value.trim(),pw=$("lp").value;
+  const code=slugCode($("lcode").value),user=$("le").value.trim(),pw=$("lp").value;
   if(!user||!pw){err.textContent="Enter your username and password.";err.hidden=false;return}
-  if(!$("lcode").value.trim()&&!user.includes("@")){err.textContent="Enter your clinic name.";err.hidden=false;return}
-  const code=await codeFromName($("lcode").value);
+  if(!code&&!user.includes("@")){err.textContent="Enter your clinic code.";err.hidden=false;return}
   const remember=$("lremember").checked;lsSet("ds-remember",remember?"1":"0");lsSet("ds-user",remember?user:null);
   roleCheck=true;lsSet("ds-code",code||null);$("loginBtn").disabled=true;$("loginBtn").textContent="Signing in…";
   if(!isOnline()){err.textContent="You're offline. Signing in needs the internet. Tip: when the app is already open on this phone, it locks instead of signing out, so you can unlock it offline with your password.";err.hidden=false;$("loginBtn").disabled=false;$("loginBtn").textContent="Sign in";return}
   try{try{await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL)}catch(e){}
     const cr=await firebase.auth().signInWithEmailAndPassword(await loginEmailFor(user,code),pw);try{pwPending={pw,code:String(code||"").toLowerCase(),uid:cr&&cr.user&&cr.user.uid}}catch(x){}try{const uid=(cr&&cr.user&&cr.user.uid)||lkUid();if(uid){lsSet("ds-lk-"+uid,await pwHash(uid,pw));lsSet("ds-locked-"+uid,null)}}catch(x){}if(!remember)$("lp").value=""}
-  catch(x){err.textContent=/user-not-found|wrong-password|invalid-credential|invalid-login|invalid-email/.test(x.code||"")?"Clinic name, username or password is wrong. Try again.":x.code==="auth/network-request-failed"?"No internet connection. Connect and try again.":x.code==="auth/too-many-requests"?"Too many tries. Wait a few minutes and try again.":"Couldn't sign in ("+(x.code||"error")+")";err.hidden=false}
+  catch(x){err.textContent=/user-not-found|wrong-password|invalid-credential|invalid-login|invalid-email/.test(x.code||"")?"Clinic code, username or password is wrong. Try again.":x.code==="auth/network-request-failed"?"No internet connection. Connect and try again.":x.code==="auth/too-many-requests"?"Too many tries. Wait a few minutes and try again.":"Couldn't sign in ("+(x.code||"error")+")";err.hidden=false}
   finally{$("loginBtn").disabled=false;$("loginBtn").textContent="Sign in"}
 });
 $("forgot").addEventListener("click",async()=>{const u=$("le").value.trim(),err=$("loginErr");
@@ -6868,7 +6860,7 @@ function supSync(id){const inp=$(id);if(!inp)return;let sel=inp.previousElementS
   sel.innerHTML=`<option value="">— Choose supplier —</option>`+list.map(x=>`<option${x.toLowerCase()===v.toLowerCase()?" selected":""}>${esc(x)}</option>`).join("")+`<option value="+">+ Add other supplier…</option>`;
   if(v){const o=[...sel.options].find(o=>o.value.toLowerCase()===v.toLowerCase());if(o)sel.value=o.value}inp.hidden=true}
 /* updates install themselves: when a newer version is published, the app refreshes on its own at a safe moment */
-const APP_BUILD="ds-v215";let updShown=false,updTarget="",updTimer=null;
+const APP_BUILD="ds-v216";let updShown=false,updTarget="",updTimer=null;
 function updSafe(){if(document.querySelector("dialog[open]"))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(pvReal)return false;if(typeof window.__pend==="number"&&window.__pend)return false;return true}
 /* Updates never interrupt someone using the app: a new version loads when the app is next opened
    (fresh start, or coming back after 30+ minutes away), or straight away if they tap "Update now". */

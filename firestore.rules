@@ -18,14 +18,6 @@ service cloud.firestore {
     // The owner may clear out a clinic only after marking it "deleted"
     function beingDeleted(c) { return isOwner() && exists(clinicDoc(c)) && get(clinicDoc(c)).data.status == "deleted"; }
 
-    // ---------- Clinic names (sign in with the clinic's name) ----------
-    match /clinicNames/{k} {
-      allow get: if true;
-      allow list: if false;
-      allow create: if isOwner() || (request.resource.data.code is string && isClinicAdmin(request.resource.data.code));
-      allow update: if isOwner() || (resource.data.code == request.resource.data.code && isClinicAdmin(resource.data.code));
-      allow delete: if isOwner();
-    }
     // ---------- Clinics ----------
     match /clinics/{c} {
       allow get: if isOwner() || isMember(c) || (signedIn() && resource.data.ownerUid == request.auth.uid);
