@@ -159,6 +159,7 @@ body.hf-lab [data-main="lab"],body.hf-inventory [data-main="inventory"],body.hf-
 #tourL .tr-skip{font-size:.82rem;color:#7a8a90}
 .nwi{display:grid;grid-template-columns:40px 1fr;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.nwic{font-size:1.6rem;text-align:center}.nwi b{display:block}.nwi p{margin:2px 0 6px;color:var(--muted);font-size:.9rem;line-height:1.4}
 .updnote{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:8px;background:#16242B;color:#fff;border-radius:14px;padding:8px 8px 8px 14px;box-shadow:0 10px 26px rgba(0,0,0,.25);font-size:.85rem;max-width:calc(100vw - 20px)}.updnote button{border:0;border-radius:10px;padding:7px 10px;font:inherit;font-weight:700;cursor:pointer;background:#fff;color:#16242B;white-space:nowrap}.updnote button+button{background:transparent;color:#9fb0b6;padding:7px 6px}
+.dsby{margin:18px 0 0;text-align:center;font-size:.8rem;color:var(--muted)}.dsby b{color:#0F7A68}
 </style>
 <style>
 /* Layout: clinic header + status filters, horizontally scrolling category tabs, one dense stock table that becomes cards on phones */
@@ -1318,6 +1319,7 @@ input[type=date]{min-width:0;max-width:100%}
   <div style="width:88px;height:88px"><svg style="width:88px;height:88px;display:block" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#0F7A68"/><path d="M48 0v35A13 13 0 0 1 35 48H13z" fill="#2E6BB8" opacity=".55"/><path d="M16.5 11.5c-3.6 0-6 2.8-6 6.6 0 3.6 1.7 5.6 2.7 8.9 1 3.3 1.3 7.1 2.6 10.8.6 1.9 1.6 3.2 2.9 3.2s2-1.5 2.5-3.6c.5-2.3 1-5.4 2.8-5.4s2.3 3.1 2.8 5.4c.5 2.1 1.2 3.6 2.5 3.6s2.3-1.3 2.9-3.2c1.3-3.7 1.6-7.5 2.6-10.8 1-3.3 2.7-5.3 2.7-8.9 0-3.8-2.4-6.6-6-6.6-3 0-4.3 1.6-7.5 1.6s-4.5-1.6-7.5-1.6z" fill="#fff"/><path d="M20 21.5h8M24 17.5v8" stroke="#0F7A68" stroke-width="2.6" stroke-linecap="round"/></svg></div>
   <div style="font-size:1.5rem;font-weight:800;color:#16242B;letter-spacing:-.01em">Dental Solutions</div>
   <div style="font-size:.9rem;color:#5E6E73">Clinic management for dentists</div>
+  <div style="position:absolute;bottom:calc(28px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;color:#5E6E73;font-size:.85rem;line-height:1.5">Designed by a dentist, for dentists<br><b style="color:#0F7A68;font-size:.95rem">Dr Faizan Malik</b></div>
   <div class="ds-spin" style="margin-top:10px;width:26px;height:26px;border-radius:50%;border:3px solid #CFE3DF;border-top-color:#0F7A68;animation:dsspin .8s linear infinite"></div>
   <style>@keyframes dsspin{to{transform:rotate(360deg)}}</style>
 </div>
@@ -1367,6 +1369,7 @@ var iv=setInterval(function(){try{var ready=(typeof CLINIC!=="undefined"&&CLINIC
       <button class="btn primary" id="loginBtn" type="submit">Sign in</button>
       <button class="btn ghost" id="forgot" type="button">Forgot password?</button>
     </form>
+    <p class="dsby">Designed by a dentist, for dentists<br><b>Dr Faizan Malik</b></p>
     <form id="regForm" novalidate hidden>
       <p class="muted small" style="margin:0">Register your clinic. Dental Solutions approves new clinics, usually within a day. You'll be the clinic's admin.</p>
       <div class="field"><label for="rg-name">Clinic name</label><input id="rg-name" maxlength="60" placeholder="e.g. SBDC Executive Surgery"></div>
@@ -6857,7 +6860,7 @@ function supSync(id){const inp=$(id);if(!inp)return;let sel=inp.previousElementS
   sel.innerHTML=`<option value="">— Choose supplier —</option>`+list.map(x=>`<option${x.toLowerCase()===v.toLowerCase()?" selected":""}>${esc(x)}</option>`).join("")+`<option value="+">+ Add other supplier…</option>`;
   if(v){const o=[...sel.options].find(o=>o.value.toLowerCase()===v.toLowerCase());if(o)sel.value=o.value}inp.hidden=true}
 /* updates install themselves: when a newer version is published, the app refreshes on its own at a safe moment */
-const APP_BUILD="ds-v212";let updShown=false,updTarget="",updTimer=null;
+const APP_BUILD="ds-v213";let updShown=false,updTarget="",updTimer=null;
 function updSafe(){if(document.querySelector("dialog[open]"))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(pvReal)return false;if(typeof window.__pend==="number"&&window.__pend)return false;return true}
 /* Updates never interrupt someone using the app: a new version loads when the app is next opened
    (fresh start, or coming back after 30+ minutes away), or straight away if they tap "Update now". */
