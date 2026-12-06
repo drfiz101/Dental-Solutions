@@ -157,6 +157,8 @@ body.hf-lab [data-main="lab"],body.hf-inventory [data-main="inventory"],body.hf-
 #tourL .tr-hint{font-size:.8rem;font-weight:700;color:#7C3AED;margin-left:auto}
 #tourL .tr-next{margin-left:auto;background:#7C3AED!important;border-color:#7C3AED!important;color:#fff!important}
 #tourL .tr-skip{font-size:.82rem;color:#7a8a90}
+.nwi{display:grid;grid-template-columns:40px 1fr;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.nwic{font-size:1.6rem;text-align:center}.nwi b{display:block}.nwi p{margin:2px 0 6px;color:var(--muted);font-size:.9rem;line-height:1.4}
+.updnote{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:8px;background:#16242B;color:#fff;border-radius:14px;padding:8px 8px 8px 14px;box-shadow:0 10px 26px rgba(0,0,0,.25);font-size:.85rem;max-width:calc(100vw - 20px)}.updnote button{border:0;border-radius:10px;padding:7px 10px;font:inherit;font-weight:700;cursor:pointer;background:#fff;color:#16242B;white-space:nowrap}.updnote button+button{background:transparent;color:#9fb0b6;padding:7px 6px}
 </style>
 <style>
 /* Layout: clinic header + status filters, horizontally scrolling category tabs, one dense stock table that becomes cards on phones */
@@ -1655,6 +1657,12 @@ input[type=date]{min-width:0;max-width:100%}
   <a class="wa" id="hlpWa" target="_blank" rel="noopener" style="margin-top:14px;justify-content:center"></a>
   <div class="actions"><span></span><button type="button" class="btn" data-close>Close</button></div>
 </div></dialog>
+<dialog id="newsdlg"><div class="dlg">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:0">✨ What's new</h2><button type="button" class="btn small" data-close>Close</button></div>
+  <p class="muted small" style="margin:4px 0 8px">New in Dental Solutions since you last looked.</p>
+  <div id="news-list"></div>
+  <div class="actions"><span></span><button type="button" class="btn primary" data-close>Got it</button></div>
+</div></dialog>
 <dialog id="hfdlg"><div class="dlg">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:0">🧹 Show or hide features</h2><button type="button" class="btn small" data-close>Done</button></div>
   <p class="muted small" style="margin:6px 0 10px">Untick anything your clinic doesn't use. It's hidden for everyone on every phone. Nothing is deleted, so you can tick it again any time.</p>
@@ -2292,6 +2300,25 @@ function guideRender(){const el=$("d-guide");if(!el)return;const td=ymd(new Date
   const tip=G_TIPS[Math.floor(Date.now()/864e5)%G_TIPS.length];
   el.innerHTML=`<div class="dh"><h3>📋 Today's guide</h3><span class="muted small">${items.length?pl(items.length,"thing")+" to do":"All done ✓"}</span></div>`+(items.length?`<div class="glist">${items.map(([ic,t,sub,at])=>`<button type="button" class="gitem" ${at}><span class="gic">${ic}</span><span><b>${esc(t)}</b><small>${esc(sub||"")}</small></span><span class="gar">›</span></button>`).join("")}</div>`:`<p class="muted" style="margin:6px 0">Nothing waiting. Great work!</p>`)+`<div class="gtip">💡 <b>Tip:</b> ${esc(tip)}</div>`}
 document.addEventListener("click",e=>{if(e.target.closest("[data-gbk]")){openBk()}});
+/* ===== What's new: add an entry at the TOP of NEWS for every new feature; bump NEWS_V. Everyone sees it once at sign-in. ===== */
+const TOUR_FORCE=/mustafa|art\s*of\s*dent/i;
+const S_=()=>S();
+const NEWS_V=1;
+const NEWS=[
+ {v:1,ic:"🎓",t:"App tour",x:"A step-by-step tour of the main features. Find it any time in Menu → 🎓 App tour.",show:[
+   {ch:"What's new",sel:"#menuBtn",t:"Open the Menu",x:"Tap <b>Menu</b>.",done:()=>{const d=document.getElementById("moredlg");return !!(d&&d.open)}},
+   {ch:"What's new",sel:'#moredlg [data-mi="tour"], #moredlg [data-mk="tour"]',t:"🎓 App tour",x:"Tap here whenever you want the full tour.",next:"Got it"}]},
+ {v:1,ic:"📋",t:"Book from the treatment plan",x:"When you book an appointment, treatments still left in the patient's plan show up. Tap them to add."},
+ {v:1,ic:"🦷",t:"Pick teeth on a chart",x:"Tap the 🦷 Teeth box when booking or on Visit done to choose teeth on the chart."},
+ {v:1,ic:"💵",t:"Take payment in one tap",x:"Every unpaid bill has 💵 Take payment. The amount due shows at the top right, and the total due at the bottom of the list.",show:[
+   {ch:"What's new",tab:"billing",sel:'.mainbtn[data-main="billing"]',t:"Open Billing",x:"Tap <b>Billing</b>.",done:()=>main==="billing"},
+   {ch:"What's new",sel:"#billView [data-tpay], #billView .bt2",t:"💵 Take payment",x:"Tap this on any unpaid bill when the patient pays.",next:"Got it"}]},
+ {v:1,ic:"🛡️",t:"No more double bills",x:"The app warns you before billing the same treatment on the same tooth twice. Ortho visits are not checked."}
+];
+const newsKey=()=>"ds-news-"+(typeof CLINIC!=="undefined"?CLINIC:"")+"-"+((typeof me!=="undefined"&&me&&me.uid)||"");
+let newsShown=false;
+function newsMaybe(){try{if(newsShown||!me||!me.uid||TOUR.i>=0)return;if(typeof SET_LOADED!=="undefined"&&!SET_LOADED)return;const tk=localStorage.getItem(TOUR.key());if(!tk||(tk==="existing"&&TOUR_FORCE.test(String(S().clinic.name||""))))return;const seen=+localStorage.getItem(newsKey())||0;if(seen>=NEWS_V)return;newsShown=true;setTimeout(()=>{if(TOUR.i<0&&typeof main!=="undefined"&&main==="dashboard"&&![...document.querySelectorAll("dialog[open]")].length)newsOpen(seen);else newsShown=false},2200)}catch(e){}}
+function newsOpen(seen){const L=NEWS.filter(n=>n.v>(seen||0));if(!L.length)return;const d=$("newsdlg");$("news-list").innerHTML=L.map((n,k)=>`<div class="nwi"><span class="nwic">${n.ic}</span><div><b>${esc(n.t)}</b><p>${esc(n.x)}</p>${n.show?`<button type="button" class="btn small" data-nwshow="${NEWS.indexOf(n)}">Show me →</button>`:""}</div></div>`).join("");try{localStorage.setItem(newsKey(),String(NEWS_V))}catch(e){}openD(d)}
 /* ===== Guided onboarding tour: each step moves on only when the user does it ===== */
 const TOUR=(()=>{
   const vis=el=>!!(el&&el.getClientRects().length&&getComputedStyle(el).visibility!=="hidden");
@@ -2305,7 +2332,7 @@ const TOUR=(()=>{
   const settled=(el,min)=>{if(!el)return false;const v=String(el.value||"").trim();if(v.length<(min||1))return false;const k=el.id?lastIn[el.id]:0;return document.activeElement!==el||!k||Date.now()-k>1400};
   const cnt=o=>Object.keys(o||{}).length;
   let base={};
-  const S=[
+  const MAIN=[
    {ch:"Welcome",center:true,t:"Welcome to Dental Solutions 👋",x:"This quick tour walks you through the main things: adding a patient, booking, billing, taking payment and stock.<br><br>You do each step yourself and the tour moves on when you've done it. About 3 minutes.<br><br><small>Tip: use a practice name like <b>Test Patient</b>, you can delete it afterwards.</small>",next:"Start the tour"},
    {ch:"Add a patient",tab:"patients",sel:'.mainbtn[data-main="patients"]',t:"Open Patients",x:"Tap <b>Patients</b>. Every patient's file lives here.",done:()=>main==="patients"},
    {ch:"Add a patient",main:"patients",opens:"patdlg",sel:"#patNew",t:"Add a new patient",x:"Tap <b>+ New patient</b>.",done:()=>open("patdlg"),go:()=>{base.P=cnt(P)}},
@@ -2338,7 +2365,7 @@ const TOUR=(()=>{
    {ch:"Finish",sel:"#menuBtn",t:"Menu",x:"Settings, team, prices, backup and <b>🎓 App tour</b> to see this again.",next:"Next"},
    {ch:"Finish",center:true,t:"You're all set 🎉",x:"That's the main flow. Explore the rest whenever you like.<br><br><small>Added a practice patient? Open it and tap <b>More ▾ → ✏️ Edit → Delete patient</b>.</small>",next:"Finish"}
   ];
-  let i=-1,timer=null,lay=null,lastSel=null,scrolled=-1,stT=0;
+  let S=MAIN,i=-1,timer=null,lay=null,lastSel=null,scrolled=-1,stT=0,offerT=0;
   const key=()=>"ds-tour1-"+(typeof CLINIC!=="undefined"?CLINIC:"")+"-"+((typeof me!=="undefined"&&me&&me.uid)||"");
   function ui(){if(lay)return lay;lay=document.createElement("div");lay.id="tourL";lay.innerHTML=`<div class="tr-hole"></div><div class="tr-card" role="dialog" aria-live="polite"><div class="tr-top"><span class="tr-ch"></span><button type="button" class="tr-x" aria-label="Exit tour">✕</button></div><h4></h4><p></p><div class="tr-bar"><i></i></div><div class="tr-act"><button type="button" class="tr-skip linkbtn"></button><span class="tr-hint">👆 Do this to continue</span><button type="button" class="btn primary tr-next"></button></div></div>`;
     lay.querySelector(".tr-x").onclick=()=>stop(true);lay.querySelector(".tr-next").onclick=()=>{if(S[i].next==="Finish")return stop(true);go(i+1)};lay.querySelector(".tr-skip").onclick=()=>go(i+1);return lay}
@@ -2346,9 +2373,9 @@ const TOUR=(()=>{
   function go(n){while(n<S.length&&S[n].cond&&!S[n].cond())n++;if(n>=S.length)return stop(true);i=n;const s=S[i];scrolled=-1;stT=Date.now();try{s.prep&&s.prep()}catch(e){}try{s.go&&s.go()}catch(e){}draw(true)}
   function draw(fresh){const s=S[i],L=ui(),par=parentFor();if(L.parentNode!==par)par.appendChild(L);
     const card=L.querySelector(".tr-card"),hole=L.querySelector(".tr-hole");
-    if(fresh){const chs=[...new Set(S.map(x=>x.ch))];L.querySelector(".tr-ch").textContent=s.ch==="Welcome"||s.ch==="Finish"?s.ch:`${chs.indexOf(s.ch)}/${chs.length-2} · ${s.ch}`;card.querySelector("h4").textContent=s.t;card.querySelector("p").innerHTML=s.x;card.querySelector(".tr-bar i").style.width=Math.round(i/(S.length-1)*100)+"%";
+    if(fresh){const chs=[...new Set(S.map(x=>x.ch))];L.querySelector(".tr-ch").textContent=S!==MAIN||s.ch==="Welcome"||s.ch==="Finish"?s.ch:`${chs.indexOf(s.ch)}/${chs.length-2} · ${s.ch}`;card.querySelector("h4").textContent=s.t;card.querySelector("p").innerHTML=s.x;card.querySelector(".tr-bar i").style.width=Math.round(i/(S.length-1)*100)+"%";
       const nx=L.querySelector(".tr-next"),sk=L.querySelector(".tr-skip"),hi=L.querySelector(".tr-hint");nx.hidden=!s.next;nx.textContent=s.next||"";sk.hidden=!s.skip&&!!(s.next||s.center);sk.textContent=s.skip||"Skip step";hi.hidden=!!s.next;
-      if(i===0){sk.hidden=false;sk.textContent="Not now"}}
+      if(i===0&&S===MAIN){sk.hidden=false;sk.textContent="Not now"}}
     const el=s.center?null:q(s.sel);
     if(el){{const r0=el.getBoundingClientRect(),off=r0.top<0||r0.bottom>innerHeight;if(scrolled!==i||(off&&Date.now()-stT<2500)){scrolled=i;try{el.scrollIntoView({block:"center"})}catch(e){}}}const r=el.getBoundingClientRect(),pad=6;hole.hidden=false;Object.assign(hole.style,{left:r.left-pad+"px",top:r.top-pad+"px",width:r.width+pad*2+"px",height:r.height+pad*2+"px"});
       const cw=Math.min(340,innerWidth-24),ch=card.offsetHeight||180;let top=r.bottom+14;if(top+ch>innerHeight-10)top=r.top-ch-14;if(top<10)top=Math.max(10,innerHeight-ch-10);let left=Math.min(Math.max(12,r.left+r.width/2-cw/2),innerWidth-cw-12);Object.assign(card.style,{left:left+"px",top:top+"px",width:cw+"px",transform:"none"});L.classList.remove("ctr")}
@@ -2358,16 +2385,19 @@ const TOUR=(()=>{
     if(s.dlg&&!open(s.dlg)){{let k2=-1;S.forEach((x,j)=>{if(j>i&&x.dlg===s.dlg)k2=j});if(k2>i){let d2=false;try{d2=S[k2].done()}catch(e){}if(d2){go(k2+1);return}}}const k=S.findIndex(x=>x.opens===s.dlg);if(k>=0&&k<i){go(k);return}}
     if(s.main&&typeof main!=="undefined"&&main!==s.main&&!anyDlg()){const k=S.findIndex((x,j)=>j<i&&x.tab===s.main);if(k>=0){go(k);return}}
     draw(false)}
-  function start(){try{document.querySelectorAll("dialog[open]").forEach(d=>d.close())}catch(e){}if(typeof main!=="undefined"&&main!=="dashboard"){const b=document.querySelector('.mainbtn[data-main="dashboard"]');if(b)b.click()}go(0);clearInterval(timer);timer=setInterval(tick,250);addEventListener("resize",tick)}
-  function stop(doneIt){clearInterval(timer);timer=null;i=-1;if(lay)lay.remove();lay=null;try{localStorage.setItem(key(),doneIt?"done":"later")}catch(e){}}
-  function maybeOffer(){try{if(i>=0||!me||!me.uid)return;const v=localStorage.getItem(key());if(v)return;
-    if(localStorage.getItem("ds-tour-seen-dev")!=="1"){const old=Object.keys(localStorage).some(k=>/^(aa-|ds-home|ds-look|ds-apmode)/.test(k));localStorage.setItem("ds-tour-seen-dev","1");if(old&&localStorage.getItem("ds-tour-force")!=="1"){localStorage.setItem(key(),"existing");return}}setTimeout(()=>{if(i<0&&!localStorage.getItem(key())&&typeof main!=="undefined"&&main==="dashboard"&&!anyDlg())start()},1500)}catch(e){}}
-  return {start,stop,maybeOffer,_s:S,get i(){return i}}})();
+  function start(steps){S=steps||MAIN;try{document.querySelectorAll("dialog[open]").forEach(d=>d.close())}catch(e){}if(S===MAIN&&typeof main!=="undefined"&&main!=="dashboard"){const b=document.querySelector('.mainbtn[data-main="dashboard"]');if(b)b.click()}if(S===MAIN)try{localStorage.setItem(newsKey(),String(NEWS_V))}catch(e){}go(0);clearInterval(timer);timer=setInterval(tick,250);addEventListener("resize",tick)}
+  function stop(doneIt){const wasMain=S===MAIN;clearInterval(timer);timer=null;i=-1;if(lay)lay.remove();lay=null;if(wasMain)try{localStorage.setItem(key(),doneIt?"done":"later")}catch(e){}S=MAIN}
+  function maybeOffer(){try{if(i>=0||!me||!me.uid)return;if(typeof SET_LOADED!=="undefined"&&!SET_LOADED)return;const v=localStorage.getItem(key());
+    const forced=(()=>{try{return TOUR_FORCE.test(String(S_().clinic.name||""))}catch(e){return false}})();
+    if(forced){if(v==="done"||v==="later")return}
+    else{if(v)return;if(localStorage.getItem("ds-tour-seen-dev")!=="1"){const old=Object.keys(localStorage).some(k=>/^(aa-|ds-home|ds-look|ds-apmode)/.test(k));localStorage.setItem("ds-tour-seen-dev","1");if(old&&localStorage.getItem("ds-tour-force")!=="1"){localStorage.setItem(key(),"existing");return}}}
+    if(offerT)return;offerT=setTimeout(()=>{offerT=0;const v2=localStorage.getItem(key());if(i<0&&(!v2||(forced&&v2==="existing"))&&typeof main!=="undefined"&&main==="dashboard"&&!anyDlg())start()},1500)}catch(e){}}
+  return {start,stop,maybeOffer,_s:MAIN,get i(){return i},key}})();
 
 const HF_OPTS=[["lab","Lab tab"],["inventory","Stock tab"],["implant","Implant buttons & Implant suppliers"],["rx","Prescription button"],["multi","Book several (appointments)"],["photo","Photo or text booking"]];
 function hfApply(){const h=(SET&&Array.isArray(SET.hideFeat))?SET.hideFeat:[];for(const [k] of HF_OPTS)document.body.classList.toggle("hf-"+k,h.includes(k))}
 function openHf(){const h=new Set((SET&&SET.hideFeat)||[]);$("hfList").innerHTML=HF_OPTS.map(([k,n])=>`<label class="hfrow"><input type="checkbox" data-hf="${k}" ${h.has(k)?"":"checked"}><span>${esc(n)}</span></label>`).join("");openD($("hfdlg"))}
-function render(){try{syncSimple()}catch(e){}try{TOUR.maybeOffer()}catch(e){}try{hfApply()}catch(e){}try{navTrack()}catch(e){}
+function render(){try{syncSimple()}catch(e){}try{TOUR.maybeOffer()}catch(e){}try{newsMaybe()}catch(e){}try{hfApply()}catch(e){}try{navTrack()}catch(e){}
   applyAccess();
   USE30=usageMap(30);
   const all=items(), live=all.filter(i=>!i.hidden);
@@ -3581,6 +3611,7 @@ $("ap-planpick").addEventListener("click",e=>{const b=e.target.closest("[data-pp
   $("ap-toplan").checked=true;try{apVisitUI("")}catch(x){}apPlanPick()});
 function apTxRead(){const L=[{tr:$("ap-tr").value.trim(),tooth:$("ap-tooth").value.trim()}];for(const r of $("ap-txs").children)L.push({tr:r.querySelector("[data-txt]").value.trim(),tooth:r.querySelector("[data-tth]").value.trim()});return L.filter(x=>x.tr)}
 document.addEventListener("click",e=>{const t=e.target.closest("input[data-tpick]");if(!t)return;e.preventDefault();t.blur();const row=t.closest(".aptx,.vdr");if(row)openTeeth(row)});
+$("news-list").addEventListener("click",e=>{const b=e.target.closest("[data-nwshow]");if(!b)return;const n=NEWS[+b.dataset.nwshow];$("newsdlg").close();setTimeout(()=>TOUR.start(n.show.map(x=>({...x}))),200)});
 $("hfList").addEventListener("change",e=>{const c=e.target.closest("[data-hf]");if(!c||!isClinicOwner())return;const h=new Set((SET&&SET.hideFeat)||[]);c.checked?h.delete(c.dataset.hf):h.add(c.dataset.hf);saveSet({...SET,hideFeat:[...h]});hfApply();toast(c.checked?"Shown again":"Hidden for everyone")});
 apdlg.addEventListener("input",e=>{if(e.target.matches("#ap-tr,[data-txt],#ap-pat,#ap-tooth,[data-tth]")){clearTimeout(apdlg.__pp);apdlg.__pp=setTimeout(()=>{try{apPlanPick()}catch(x){}},250)}});
 $("ap-txadd").addEventListener("click",()=>{apTxRow("","").querySelector("[data-txt]").focus()});
@@ -6395,6 +6426,7 @@ function openMore(){const b=document.body,vis=id=>{const x=$(id);return x&&!x.hi
     !b.classList.contains("is-staff")&&["prices","Treatment prices","#AD620B",'<path d="M4 7h16M4 12h16M4 17h10"/>'],
     vis("profBtn")&&["profBtn","Clinic profile & WhatsApp messages"],vis("acBtn")&&["acBtn","Staff access"],vis("consoleBtn")&&["consoleBtn","Owner console"],
     isClinicOwner()&&drPend().length&&["delreq","🗑 Delete requests ("+drPend().length+")","#B42318",'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'],
+    ["news","✨ What's new","#DB2777",'<path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/>'],
     ["tour","🎓 App tour","#7C3AED",'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>'],
     isClinicOwner()&&["hidefeat","🧹 Show or hide features","#0F766E",'<path d="M3 21l9-9M14 4l6 6-8 8-6-6z"/>'],
     isClinicOwner()&&["backup","💾 Backup & history","#0F766E",'<path d="M4 7v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7"/><ellipse cx="12" cy="7" rx="8" ry="3"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'],
@@ -6449,6 +6481,7 @@ $("moreList").addEventListener("click",e=>{
   if(k==="delreq")return openDr();
   if(k==="backup")return openBk();
   if(k==="hidefeat")return openHf();
+  if(k==="news"){try{$("moredlg").close()}catch(e){}return setTimeout(()=>newsOpen(0),200)}
   if(k==="tour"){try{$("moredlg").close()}catch(e){}return setTimeout(()=>TOUR.start(),200)}
   if(k==="use")return openUse();
   if(k==="lock")return lockApp();
@@ -6808,10 +6841,14 @@ function supSync(id){const inp=$(id);if(!inp)return;let sel=inp.previousElementS
   sel.innerHTML=`<option value="">— Choose supplier —</option>`+list.map(x=>`<option${x.toLowerCase()===v.toLowerCase()?" selected":""}>${esc(x)}</option>`).join("")+`<option value="+">+ Add other supplier…</option>`;
   if(v){const o=[...sel.options].find(o=>o.value.toLowerCase()===v.toLowerCase());if(o)sel.value=o.value}inp.hidden=true}
 /* updates install themselves: when a newer version is published, the app refreshes on its own at a safe moment */
-const APP_BUILD="ds-v208";let updShown=false,updTarget="",updTimer=null;
+const APP_BUILD="ds-v209";let updShown=false,updTarget="",updTimer=null;
 function updSafe(){if(document.querySelector("dialog[open]"))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(pvReal)return false;if(typeof window.__pend==="number"&&window.__pend)return false;return true}
-async function updApply(){if(!updTarget)return;
-  if(document.visibilityState==="visible"&&!updSafe()){clearTimeout(updTimer);updTimer=setTimeout(updApply,5000);return}
+/* Updates never interrupt someone using the app: a new version loads when the app is next opened
+   (fresh start, or coming back after 30+ minutes away), or straight away if they tap "Update now". */
+const updLaunch=Date.now();let updHiddenAt=0,updNoted=false;
+function updNote(){if(updNoted)return;updNoted=true;try{const t=document.createElement("div");t.className="updnote";t.innerHTML=`<span>✨ A new version is ready. It loads next time you open the app.</span><button type="button">Update now</button><button type="button" aria-label="Hide">✕</button>`;const [b1,b2]=t.querySelectorAll("button");b1.onclick=()=>{t.remove();updApply(true)};b2.onclick=()=>t.remove();document.body.appendChild(t)}catch(e){}}
+async function updApply(force){if(!updTarget)return;
+  if(!force&&document.visibilityState==="visible"&&!updSafe()){updNote();return}
   try{if(fsRoot&&fsRoot.waitForPendingWrites)await Promise.race([fsRoot.waitForPendingWrites(),new Promise(r=>setTimeout(r,4000))])}catch(e){}
   try{if(sessionStorage.getItem("ds-upd")===updTarget){updShown=false;updTarget="";return}}catch(e){}
   try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}
@@ -6820,10 +6857,12 @@ async function updApply(){if(!updTarget)return;
   try{sessionStorage.setItem("ds-upd",updTarget)}catch(e){}lsSet("ds-updated",updTarget);
   location.reload()}
 async function updCheck(){if(updShown||location.protocol==="file:")return;try{const r=await fetch("sw.js?t="+Date.now(),{cache:"no-store"});const t=await r.text();const m=t.match(/CACHE\s*=\s*"([^"]+)"/);
-  if(m&&m[1]!==APP_BUILD){updShown=true;updTarget=m[1];try{const rg=await navigator.serviceWorker.getRegistration();if(rg)rg.update()}catch(e){}updApply()}}catch(e){}}
+  if(m&&m[1]!==APP_BUILD){updShown=true;updTarget=m[1];try{const rg=await navigator.serviceWorker.getRegistration();if(rg)rg.update()}catch(e){}
+    if(Date.now()-updLaunch<15000&&updSafe()&&!document.querySelector("dialog[open]"))updApply();else updNote()}}catch(e){}}
 setTimeout(()=>{try{const u=lsGet("ds-updated");if(u&&u===APP_BUILD){lsSet("ds-updated","");toast("✨ App updated to the latest version")}}catch(e){}},2500);
 setTimeout(updCheck,4000);setInterval(()=>{if(document.visibilityState==="visible")updCheck()},5*60000);
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")updCheck();else if(updTarget)updApply()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){updHiddenAt=Date.now();return}
+  if(updTarget&&updHiddenAt&&Date.now()-updHiddenAt>=30*60000&&!document.querySelector("dialog[open]")){updApply(true);return}updCheck()});
 </script>
 </body>
 </html>
