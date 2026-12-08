@@ -2320,8 +2320,9 @@ document.addEventListener("click",e=>{if(e.target.closest("[data-gbk]")){openBk(
 /* ===== What's new: add an entry at the TOP of NEWS for every new feature; bump NEWS_V. Everyone sees it once at sign-in. ===== */
 const TOUR_FORCE=/mustafa|art\s*of\s*dent/i;
 const S_=()=>S();
-const NEWS_V=1;
+const NEWS_V=2;
 const NEWS=[
+ {v:2,ic:"🦷",t:"Implant payments: method & pictures",x:"In Lab → Implant suppliers, choose how the supplier was paid (Cash, Bank, Easypaisa…) and add the supplier bill and payment screenshot. Mark paid opens the same screen."},
  {v:1,ic:"🎓",t:"App tour",x:"A step-by-step tour of the main features. Find it any time in Menu → 🎓 App tour.",show:[
    {ch:"What's new",sel:"#menuBtn",t:"Open the Menu",x:"Tap <b>Menu</b>.",done:()=>{const d=document.getElementById("moredlg");return !!(d&&d.open)}},
    {ch:"What's new",sel:'#moredlg [data-mi="tour"], #moredlg [data-mk="tour"]',t:"🎓 App tour",x:"Tap here whenever you want the full tour.",next:"Got it"}]},
@@ -6873,7 +6874,7 @@ function supSync(id){const inp=$(id);if(!inp)return;let sel=inp.previousElementS
   sel.innerHTML=`<option value="">— Choose supplier —</option>`+list.map(x=>`<option${x.toLowerCase()===v.toLowerCase()?" selected":""}>${esc(x)}</option>`).join("")+`<option value="+">+ Add other supplier…</option>`;
   if(v){const o=[...sel.options].find(o=>o.value.toLowerCase()===v.toLowerCase());if(o)sel.value=o.value}inp.hidden=true}
 /* updates install themselves: when a newer version is published, the app refreshes on its own at a safe moment */
-const APP_BUILD="ds-v217";let updShown=false,updTarget="",updTimer=null;
+const APP_BUILD="ds-v218";let updShown=false,updTarget="",updTimer=null;
 function updSafe(){if(document.querySelector("dialog[open]"))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(pvReal)return false;if(typeof window.__pend==="number"&&window.__pend)return false;return true}
 /* Updates never interrupt someone using the app: a new version loads when the app is next opened
    (fresh start, or coming back after 30+ minutes away), or straight away if they tap "Update now". */
