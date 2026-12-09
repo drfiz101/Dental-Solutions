@@ -4855,9 +4855,15 @@ function planBillGap(pl){const c=planCalc(pl),ids=[...new Set(pl.items.map(i=>i.
 const planSyncOn=()=>true;
 function planSyncBills(pid,pl){if(!planSyncOn())return 0;const ids=[...new Set(pl.items.map(i=>i.billId).filter(id=>id&&B[id]))];let n=0;
   for(const id of ids){const b=B[id],linked=pl.items.filter(i=>i.billId===id);if(!b.items||b.items.length!==linked.length)continue;
-    const sub=(b.items||[]).reduce((s,i)=>s+(+i.qty||1)*(+i.price||0),0),target=linked.reduce((s,i)=>s+itemNet(pl,i),0),nd=Math.max(0,Math.min(sub,Math.round(sub-target)));
+    const sub=(b.items||[]).reduce((s,i)=>s+(+i.qty||1)*(+i.price||0),0),target=linked.reduce((s,i)=>s+itemNet(pl,i),0),paidB=billCalc(b).paid,nd=Math.max(0,Math.min(sub-paidB,Math.round(sub-target)));
     if(Math.abs((+b.discount||0)-nd)<1)continue;cset("bills",id,{...b,discount:nd});n++}
+  /* whatever still doesn't match (bills with extra items, older rounding) is settled on the newest plan bill that still has money due */
+  const g=planBillGap(planOf(P[pid])||pl);if(Math.abs(g.diff)>=1){const last=g.ids.map(id=>[id,B[id]]).filter(([,b])=>billCalc(b).bal>0||g.diff<0).sort((x,y)=>String(y[1].createdAt||y[1].date||"").localeCompare(String(x[1].createdAt||x[1].date||"")))[0];
+    if(last){const [bid,b]=last,t=billCalc(b),nd=Math.max(0,Math.min(t.sub,Math.round((+b.discount||0)+Math.min(g.diff,t.bal))));if(Math.abs(nd-(+b.discount||0))>=1){cset("bills",bid,{...b,discount:nd});n++}}}
   return n}
+/* keep the plan's bills in step whenever a patient with a plan is opened (once per patient per session) */
+const planSyncSeen=new Set();
+function planSyncAuto(pid){if(!pid||planSyncSeen.has(pid)||!can("bill_edit")||!SET_LOADED)return;const p=P[pid];if(!p||!p.plan||!(p.plan.items||[]).length)return;planSyncSeen.add(pid);setTimeout(()=>{try{undoBusy=true;planSyncBills(pid,planOf(P[pid]))}catch(e){}finally{undoBusy=false}},300)}
 function planMatchBills(){const pid=selPat,p=P[pid],pl=planOf(p),g=planBillGap(pl);if(Math.abs(g.diff)<1)return;
   if(!planSyncOn()){const last=g.ids.map(id=>[id,B[id]]).sort((a,b)=>String(b[1].createdAt||b[1].date||"").localeCompare(String(a[1].createdAt||a[1].date||"")))[0];if(!last)return;const [bid,b]=last,t=billCalc(b),nd=Math.max(0,Math.min(t.sub,Math.round((+b.discount||0)+g.diff)));
     if(!confirm(`The bills for this plan add up to ${rs(Math.abs(g.diff))} ${g.diff>0?"more":"less"} than the plan total after discounts.\n\nChange the discount on ${b.no||"the latest bill"} from ${rs(+b.discount||0)} to ${rs(nd)} so the bills match the plan?`))return;
@@ -4914,7 +4920,7 @@ function openPgRc(key){const pid=selPat,p=P[pid],g=pgGroups(pid).find(x=>x.key==
   <h3 class="h3s">Applied to</h3>${g.parts.map(x=>`<div class="kv"><span>${esc(x.no)}<small style="display:block">${esc(((B[x.id]||{}).items||[]).map(i=>i.desc).join(", ").slice(0,60))}</small></span><b>${rs(x.amount)}</b></div>`).join("")}
   <div class="actions" style="margin-top:14px"><button type="button" class="btn" data-pgpdf="${esc(key)}">📄 Receipt PDF</button>${waNum(p.phone)?`<button type="button" class="wa sm" data-pgsend="${esc(key)}">${WA_IC}<span>Send receipt</span></button>`:""}</div></div>`;openD($("rcvdlg"))}
 function planPaid(pl){const ids=[...new Set(pl.items.filter(i=>i.billId&&B[i.billId]).map(i=>i.billId))];return ids.reduce((a,id)=>a+billCalc(B[id]).paid,0)}
-function planCard(p){const tp=planOf(p);if(!tp.items.length)return "";const c=planCalc(tp),pct=c.total?Math.round(c.done/c.total*100):0,unb=tp.items.filter(i=>i.done&&!i.billNo).length;
+function planCard(p){const tp=planOf(p);if(!tp.items.length)return "";try{planSyncAuto(selPat)}catch(e){}const c=planCalc(tp),pct=c.total?Math.round(c.done/c.total*100):0,unb=tp.items.filter(i=>i.done&&!i.billNo).length;
   return `<div class="card tpcard tpactive" style="margin-top:12px"><div class="dh"><div><h3>Treatment plan</h3><p class="muted small" style="margin:2px 0 0">${c.nDone} of ${c.n} done</p></div><button class="btn small" data-tpadd2>+ Add</button></div>
   <div class="tpprog"><div class="bar"><i style="width:${pct}%"></i></div></div>
   ${canShares()?(()=>{const d=tp.dentist||"",own=d&&shOwner(d);return `<div class="tpsh"><b>🔒 Dentist share</b><label>Treated by <select data-tpsh="dentist"><option value="">Not set</option>${[...new Set([...dentists().map(x=>x.name),d].filter(Boolean))].map(n=>`<option${n===d?" selected":""}>${esc(n)}</option>`).join("")}</select></label>${d&&!own?`<label>Share <input type="number" min="0" max="100" inputmode="numeric" data-tpsh="sharePct" value="${tp.sharePct??""}" placeholder="${shRate(d)}">%</label><small class="muted">${tp.sharePct!==undefined&&tp.sharePct!==""?"Used for every bill from this plan":"Empty = normal "+shRate(d)+"%"}</small>`:own?`<small class="muted">Owner · all to clinic</small>`:""}</div>`})():""}
@@ -7070,7 +7076,7 @@ function supSync(id){const inp=$(id);if(!inp)return;let sel=inp.previousElementS
   sel.innerHTML=`<option value="">— Choose supplier —</option>`+list.map(x=>`<option${x.toLowerCase()===v.toLowerCase()?" selected":""}>${esc(x)}</option>`).join("")+`<option value="+">+ Add other supplier…</option>`;
   if(v){const o=[...sel.options].find(o=>o.value.toLowerCase()===v.toLowerCase());if(o)sel.value=o.value}inp.hidden=true}
 /* updates install themselves: when a newer version is published, the app refreshes on its own at a safe moment */
-const APP_BUILD="ds-v230";let updShown=false,updTarget="",updTimer=null;
+const APP_BUILD="ds-v231";let updShown=false,updTarget="",updTimer=null;
 function updSafe(){if(document.querySelector("dialog[open]"))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(pvReal)return false;if(typeof window.__pend==="number"&&window.__pend)return false;return true}
 /* Updates never interrupt someone using the app: a new version loads when the app is next opened
    (fresh start, or coming back after 30+ minutes away), or straight away if they tap "Update now". */
