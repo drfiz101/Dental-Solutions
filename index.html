@@ -2334,7 +2334,7 @@ function guideRender(){const el=$("d-guide");if(!el)return;const td=ymd(new Date
   const tom=Object.values(A).filter(a=>a.date===tm&&live(a)),unconf=tom.filter(a=>!a.confirmSentAt&&a.status!=="confirmed");
   if(unconf.length)items.push(["📲",`${pl(unconf.length,"patient")} tomorrow not confirmed yet`,"Send them the WhatsApp reminder.",`data-goday="${tm}"`]);
   const req=Object.values(A).filter(a=>a.status==="request");if(req.length)items.push(["🌐",`${pl(req.length,"online request")} waiting`,"Accept or decline in Appointments.",'data-go="appointments"']);
-  const ids=new Set(Object.values(B).map(b=>b.apId).filter(Boolean));const nob=Object.entries(A).filter(([k,a])=>a.date===td&&a.status==="done"&&!ids.has(k)&&a.patientId&&P[a.patientId]&&!(planOf(P[a.patientId]).items||[]).some(i=>i.fromAp===k&&i.billNo));
+  const ids=new Set(Object.values(B).map(b=>b.apId).filter(Boolean));const nob=Object.entries(A).filter(([k,a])=>a.date===td&&a.status==="done"&&!ids.has(k)&&a.patientId&&P[a.patientId]&&!(planOf(P[a.patientId]).items||[]).some(i=>i.fromAp===k&&i.billNo)&&!Object.values(B).some(b=>b.patientId===a.patientId&&(b.date===td||(b.payments||[]).some(x=>x.date===td))));
   if(nob.length)items.push(["🧾",`${pl(nob.length,"visit")} done today without a bill`,nob.slice(0,3).map(([,a])=>a.patientName).join(", "),`data-goday="${td}"`]);
   const waiting=Object.values(A).filter(a=>a.date===td&&["arrived","inchair"].includes(a.status));if(waiting.length)items.push(["🪑",`${pl(waiting.length,"patient")} waiting or in the chair`,"Tap ✓ Done when finished.",'data-go="dashboard"']);
   let due=0,dn=0;for(const b of Object.values(B)){const t=billCalc(b);if(t.bal>0){due+=t.bal;dn++}}if(dn)items.push(["💵",`${rs(due)} still to collect`,`${pl(dn,"unpaid bill")}. Use 💵 Take payment.`,'data-go="billing-due"']);
@@ -7076,7 +7076,7 @@ function supSync(id){const inp=$(id);if(!inp)return;let sel=inp.previousElementS
   sel.innerHTML=`<option value="">— Choose supplier —</option>`+list.map(x=>`<option${x.toLowerCase()===v.toLowerCase()?" selected":""}>${esc(x)}</option>`).join("")+`<option value="+">+ Add other supplier…</option>`;
   if(v){const o=[...sel.options].find(o=>o.value.toLowerCase()===v.toLowerCase());if(o)sel.value=o.value}inp.hidden=true}
 /* updates install themselves: when a newer version is published, the app refreshes on its own at a safe moment */
-const APP_BUILD="ds-v231";let updShown=false,updTarget="",updTimer=null;
+const APP_BUILD="ds-v232";let updShown=false,updTarget="",updTimer=null;
 function updSafe(){if(document.querySelector("dialog[open]"))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(pvReal)return false;if(typeof window.__pend==="number"&&window.__pend)return false;return true}
 /* Updates never interrupt someone using the app: a new version loads when the app is next opened
    (fresh start, or coming back after 30+ minutes away), or straight away if they tap "Update now". */
