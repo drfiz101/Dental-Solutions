@@ -2343,8 +2343,9 @@ document.addEventListener("click",e=>{if(e.target.closest("[data-gbk]")){openBk(
 /* ===== What's new: add an entry at the TOP of NEWS for every new feature; bump NEWS_V. Everyone sees it once at sign-in. ===== */
 const TOUR_FORCE=/mustafa|art\s*of\s*dent/i;
 const S_=()=>S();
-const NEWS_V=4;
+const NEWS_V=5;
 const NEWS=[
+ {v:5,only:"alawan",ic:"🔄",t:"Bills follow the treatment plan",x:"When you change a discount on a treatment plan, its bills change to match straight away. When you receive a plan payment, the bills are matched to the plan first, so the Pending amount in Billing agrees with the plan."},
  {v:4,ic:"🧾",t:"Payment receipt",x:"On a patient's Bills, tap 🧾 Receipt next to a payment to see and send one receipt for the whole amount received that day, with the balance before and after."},
  {v:3,ic:"💵",t:"One payment for the whole treatment plan",x:"On a patient's treatment plan, tap 💵 Receive payment and enter any amount, e.g. Rs 1,00,000. It's taken off the unpaid treatments automatically, done ones first, and the Pending total goes down."},
  {v:2,ic:"🦷",t:"Implant payments: method & pictures",x:"In Lab → Implant suppliers, tap any entry to open it as a bill, like lab bills: mark it paid with the method (Cash, Bank, Easypaisa…), and add the supplier bill and payment screenshot."},
@@ -2362,7 +2363,7 @@ const newsKey=()=>"ds-news-"+(typeof CLINIC!=="undefined"?CLINIC:"")+"-"+((typeo
 let newsShown=false;
 let urlTourDone=false;function urlTour(){try{if(urlTourDone||!me||!me.uid)return;const q=new URLSearchParams(location.search);const t=q.get("tour"),n=q.get("news");if(!t&&!n)return;if(typeof SET_LOADED!=="undefined"&&!SET_LOADED)return;urlTourDone=true;try{history.replaceState(null,"",location.pathname)}catch(e){}setTimeout(()=>{if(t)TOUR.start();else newsOpen(0)},1200)}catch(e){}}
 function newsMaybe(){urlTour();if(urlTourDone&&TOUR.i<0&&new URLSearchParams(location.search).get("tour"))return;try{if(newsShown||!me||!me.uid||TOUR.i>=0)return;if(typeof SET_LOADED!=="undefined"&&!SET_LOADED)return;const tk=localStorage.getItem(TOUR.key());if(!tk||(tk==="existing"&&TOUR_FORCE.test(String(S().clinic.name||""))))return;const seen=+localStorage.getItem(newsKey())||0;if(seen>=NEWS_V)return;newsShown=true;setTimeout(()=>{if(TOUR.i<0&&typeof main!=="undefined"&&main==="dashboard"&&![...document.querySelectorAll("dialog[open]")].length)newsOpen(seen);else newsShown=false},2200)}catch(e){}}
-function newsOpen(seen){const L=NEWS.filter(n=>n.v>(seen||0));if(!L.length)return;const d=$("newsdlg");$("news-list").innerHTML=L.map((n,k)=>`<div class="nwi"><span class="nwic">${n.ic}</span><div><b>${esc(n.t)}</b><p>${esc(n.x)}</p>${n.show?`<button type="button" class="btn small" data-nwshow="${NEWS.indexOf(n)}">Show me →</button>`:""}</div></div>`).join("");try{localStorage.setItem(newsKey(),String(NEWS_V))}catch(e){}openD(d)}
+function newsOpen(seen){const L=NEWS.filter(n=>n.v>(seen||0)&&(!n.only||(CLINIC||"alawan")===n.only));if(!L.length)return;const d=$("newsdlg");$("news-list").innerHTML=L.map((n,k)=>`<div class="nwi"><span class="nwic">${n.ic}</span><div><b>${esc(n.t)}</b><p>${esc(n.x)}</p>${n.show?`<button type="button" class="btn small" data-nwshow="${NEWS.indexOf(n)}">Show me →</button>`:""}</div></div>`).join("");try{localStorage.setItem(newsKey(),String(NEWS_V))}catch(e){}openD(d)}
 /* ===== Guided onboarding tour: each step moves on only when the user does it ===== */
 const TOUR=(()=>{
   const vis=el=>!!(el&&el.getClientRects().length&&getComputedStyle(el).visibility!=="hidden");
@@ -3564,8 +3565,8 @@ $("patDetail").addEventListener("change",e=>{const t=e.target;
   const inc=t.closest("[data-tpinc]");if(inc){propInc[inc.dataset.tpinc]=inc.checked;return}
   const d=t.closest("[data-tpdone]");if(d){tpTick(d);return}
   const pk=t.closest("[data-tppaid]");if(pk){tpPaidTick(pk);return}
-  const da=t.closest("[data-tpdiscall]");if(da){const k=da.dataset.tpdiscall,pl=tpGet(k);tpSave(k,{...pl,discount:Math.max(0,Math.round(+da.value||0))});toast("Discount saved");return}
-  const dc=t.closest("[data-tpdisc]");if(dc){const [k,ph]=dc.dataset.tpdisc.split("|"),pl=tpGet(k);tpSave(k,{...pl,phaseDisc:{...(pl.phaseDisc||{}),[ph]:Math.max(0,Math.round(+dc.value||0))}});toast("Discount saved");return}
+  const da=t.closest("[data-tpdiscall]");if(da){const k=da.dataset.tpdiscall,pl=tpGet(k),np={...pl,discount:Math.max(0,Math.round(+da.value||0))};tpSave(k,np);if(k==="plan")planSyncBills(selPat,np);toast("Discount saved");return}
+  const dc=t.closest("[data-tpdisc]");if(dc){const [k,ph]=dc.dataset.tpdisc.split("|"),pl=tpGet(k),np={...pl,phaseDisc:{...(pl.phaseDisc||{}),[ph]:Math.max(0,Math.round(+dc.value||0))}};tpSave(k,np);if(k==="plan")planSyncBills(selPat,np);toast("Discount saved");return}
   const ts=t.closest("[data-tpsh]");if(ts&&canShares()){const pl=planOf(P[selPat]),k=ts.dataset.tpsh,v=ts.value.trim(),np={...pl};if(k==="dentist"){if(v)np.dentist=v;else delete np.dentist}else{if(v==="")delete np.sharePct;else np.sharePct=Math.max(0,Math.min(100,Math.round(+v||0)))}tpSave("plan",np);toast(k==="dentist"?(v?"Treated by "+v:"Dentist cleared"):(v===""?"Normal share used":"Plan share: "+np.sharePct+"%"));return}
   const m=t.closest("[data-tpmeta]");if(m){const pl=propOf(P[selPat]);tpSave("prop",{...pl,[m.dataset.tpmeta]:m.value.trim()});toast("Saved")}});
 let noteFiles=[];
@@ -4758,10 +4759,21 @@ async function tpPayFlow(it,left,editable){const pid=selPat,p=P[pid];const r=awa
 /* Keep the plan's bills in step with the plan total (after all plan discounts) */
 function planBillGap(pl){const c=planCalc(pl),ids=[...new Set(pl.items.map(i=>i.billId).filter(id=>id&&B[id]))],billsTot=ids.reduce((a,id)=>a+billCalc(B[id]).total,0),unb=pl.items.filter(i=>!(i.billId&&B[i.billId])).reduce((a,i)=>a+itemNet(pl,i),0);
   return {diff:Math.round(billsTot+unb-c.total),ids,billsTot,unb}}
+/* Each bill made from plan items gets the discount that brings it to those items' net after every plan discount.
+   Runs whenever a plan discount is saved and before a plan payment is spread over the bills. Returns how many bills changed. */
+/* Al Awan only for now; switch on for every clinic later */
+const planSyncOn=()=>(CLINIC||"alawan")==="alawan";
+function planSyncBills(pid,pl){if(!planSyncOn())return 0;const ids=[...new Set(pl.items.map(i=>i.billId).filter(id=>id&&B[id]))];let n=0;
+  for(const id of ids){const b=B[id],linked=pl.items.filter(i=>i.billId===id);if(!b.items||b.items.length!==linked.length)continue;
+    const sub=(b.items||[]).reduce((s,i)=>s+(+i.qty||1)*(+i.price||0),0),target=linked.reduce((s,i)=>s+itemNet(pl,i),0),nd=Math.max(0,Math.min(sub,Math.round(sub-target)));
+    if(Math.abs((+b.discount||0)-nd)<1)continue;cset("bills",id,{...b,discount:nd});n++}
+  return n}
 function planMatchBills(){const pid=selPat,p=P[pid],pl=planOf(p),g=planBillGap(pl);if(Math.abs(g.diff)<1)return;
-  const last=g.ids.map(id=>[id,B[id]]).sort((a,b)=>String(b[1].createdAt||b[1].date||"").localeCompare(String(a[1].createdAt||a[1].date||"")))[0];if(!last)return;const [bid,b]=last,t=billCalc(b),nd=Math.max(0,Math.min(t.sub,Math.round((+b.discount||0)+g.diff)));
-  if(!confirm(`The bills for this plan add up to ${rs(Math.abs(g.diff))} ${g.diff>0?"more":"less"} than the plan total after discounts.\n\nChange the discount on ${b.no||"the latest bill"} from ${rs(+b.discount||0)} to ${rs(nd)} so the bills match the plan?`))return;
-  cset("bills",bid,{...b,discount:nd});toast("Bills now match the treatment plan")}
+  if(!planSyncOn()){const last=g.ids.map(id=>[id,B[id]]).sort((a,b)=>String(b[1].createdAt||b[1].date||"").localeCompare(String(a[1].createdAt||a[1].date||"")))[0];if(!last)return;const [bid,b]=last,t=billCalc(b),nd=Math.max(0,Math.min(t.sub,Math.round((+b.discount||0)+g.diff)));
+    if(!confirm(`The bills for this plan add up to ${rs(Math.abs(g.diff))} ${g.diff>0?"more":"less"} than the plan total after discounts.\n\nChange the discount on ${b.no||"the latest bill"} from ${rs(+b.discount||0)} to ${rs(nd)} so the bills match the plan?`))return;
+    cset("bills",bid,{...b,discount:nd});toast("Bills now match the treatment plan");return}
+  if(!confirm(`The bills for this plan add up to ${rs(Math.abs(g.diff))} ${g.diff>0?"more":"less"} than the plan total after discounts.\n\nUpdate the discount on each bill of this plan so the bills match the plan?`))return;
+  planSyncBills(pid,pl);const left=planBillGap(planOf(P[pid]));toast(Math.abs(left.diff)<1?"Bills now match the treatment plan":"Some bills have extra treatments; check them in Bills")}
 /* One payment for the whole plan: spread it over unpaid treatments, done ones first (oldest first), then planned ones */
 function planAlloc(pid,amt){const p=P[pid],pl=planOf(p);let rem=amt;const out=[],seenB=new Set();
   const order=[...pl.items.filter(i=>i.done).sort((a,b)=>String(a.doneOn||"").localeCompare(String(b.doneOn||""))),...pl.items.filter(i=>!i.done)];
@@ -4771,13 +4783,14 @@ function planAlloc(pid,amt){const p=P[pid],pl=planOf(p);let rem=amt;const out=[]
 async function planRecv(){const pid=selPat,p=P[pid];if(!p)return;const pl=planOf(p),c=planCalc(pl),pend=Math.max(0,c.total-Math.min(c.total,planPaid(pl)));
   if(pend<=0){toast("Nothing pending on this plan");return}
   const r=await payAsk({title:"Payment for treatment plan",sub:p.name+" · pending "+rs(pend)+". Enter the amount received; it's taken off the unpaid treatments.",amount:"",max:pend,editable:true});if(!r||!(r.amount>0))return;
-  const {out}=planAlloc(pid,r.amount);if(!out.length){toast("Nothing to apply this to");return}
+  planSyncBills(pid,pl);const {out}=planAlloc(pid,r.amount);if(!out.length){toast("Nothing to apply this to");return}
   if(!confirm(rs(r.amount)+" will be taken off:\n\n"+out.map(o=>"• "+o.it.tr+(o.it.tooth?" ("+o.it.tooth+")":"")+" — "+rs(o.take)+(o.take>=o.left?" ✓ fully paid":" · "+rs(o.left-o.take)+" left")).join("\n")+"\n\nPending after this: "+rs(pend-r.amount)+"\n\nSave this payment?"))return;
   const today=ymd(new Date()),pgId=nid("pg"),base={pg:pgId,pgAmt:r.amount,date:today,method:r.method,...(r.bank?{bank:r.bank}:{}),...(r.ref?{ref:r.ref}:{}),...(r.receipt?{receipt:r.receipt}:{}),planPay:true,...me};
   for(const o of out.filter(o=>o.billed)){const b=B[o.it.billId];cset("bills",o.it.billId,{...b,payments:[...(b.payments||[]),{...base,amount:o.take,auto:o.it.id}]})}
   const nb=out.filter(o=>!o.billed);if(nb.length){const id=nid("b"),no=nextBillNo(today),pl2=planOf(P[pid]);
     cset("bills",id,{no,createdAt:new Date().toISOString(),...me,patientId:pid,patientName:P[pid].name,phone:P[pid].phone||"",date:today,items:nb.map(o=>({desc:o.it.tr,tooth:o.it.tooth||"",qty:+o.it.qty||1,price:+o.it.price||0})),discount:(()=>{const amt=nb.reduce((a,o)=>a+itAmt(o.it),0),ids=new Set(nb.map(o=>o.it.id)),others=[...new Set(pl2.items.filter(i=>!ids.has(i.id)).map(i=>i.billId).filter(id=>id&&B[id]))].reduce((a,id)=>a+billCalc(B[id]).total,0),rest=pl2.items.filter(i=>!ids.has(i.id)&&!(i.billId&&B[i.billId])).reduce((a,i)=>a+itemNet(pl2,i),0),target=planCalc(pl2).total-others-rest;return Math.round(Math.max(0,Math.min(amt,amt-target)))})(),note:"Treatment plan",payments:[{...base,amount:nb.reduce((a,o)=>a+o.take,0)}]});
     const pp=P[pid],l=planOf(pp),ids=new Set(nb.map(o=>o.it.id));cset("patients",pid,{...pp,plan:{...l,items:l.items.map(i=>ids.has(i.id)?{...i,billNo:no,billId:id}:i),updatedAt:new Date().toISOString()}})}
+  planSyncBills(pid,planOf(P[pid]));
   toast("✓ "+rs(r.amount)+" received ("+payLbl(r)+") · "+rs(Math.max(0,pend-r.amount))+" still pending")}
 /* A plan payment split over several bills is one "received" amount on one day */
 function payGrpKey(x){return x.pg||(x.planPay?["L",x.date,x.method,x.bank||"",x.by||""].join("|"):"")}
@@ -6968,7 +6981,7 @@ function supSync(id){const inp=$(id);if(!inp)return;let sel=inp.previousElementS
   sel.innerHTML=`<option value="">— Choose supplier —</option>`+list.map(x=>`<option${x.toLowerCase()===v.toLowerCase()?" selected":""}>${esc(x)}</option>`).join("")+`<option value="+">+ Add other supplier…</option>`;
   if(v){const o=[...sel.options].find(o=>o.value.toLowerCase()===v.toLowerCase());if(o)sel.value=o.value}inp.hidden=true}
 /* updates install themselves: when a newer version is published, the app refreshes on its own at a safe moment */
-const APP_BUILD="ds-v223";let updShown=false,updTarget="",updTimer=null;
+const APP_BUILD="ds-v224";let updShown=false,updTarget="",updTimer=null;
 function updSafe(){if(document.querySelector("dialog[open]"))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(pvReal)return false;if(typeof window.__pend==="number"&&window.__pend)return false;return true}
 /* Updates never interrupt someone using the app: a new version loads when the app is next opened
    (fresh start, or coming back after 30+ minutes away), or straight away if they tap "Update now". */
