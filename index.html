@@ -3039,7 +3039,8 @@ function S(){const s=SET||{};return {clinic:{...DEF_SET.clinic,...(s.clinic||{})
 const nid=p=>p+"-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const STORES={patients:()=>P,appts:()=>A,bills:()=>B};
 /* offline-first writes: saved on this device at once, uploaded when internet is back */
-let syncPending=0,syncSince=0;
+let syncPending=0,syncSince=0,fsLastErr="";
+(function(){const keep=(lv,orig)=>function(...a){try{const t=a.map(x=>x&&x.message?x.message:String(x)).join(" ");if(/firestore|Firestore|WebChannel|resource-exhausted|quota|permission|backoff|PERMISSION|RESOURCE/i.test(t))fsLastErr=new Date().toLocaleTimeString()+" · "+t.slice(0,300)}catch(e){}return orig.apply(this,a)};console.warn=keep("w",console.warn);console.error=keep("e",console.error)})();
 function W(p,msg){if(!syncPending)syncSince=Date.now();syncPending++;netUI();return p.then(()=>{},e=>{toast((typeof msg==="function"?msg(e):msg)||"Couldn't save.")}).finally(()=>{syncPending=Math.max(0,syncPending-1);netUI()})}
 /* ===== activity feed (notification centre) ===== */
 const ACT_C={appt:["📅","Appointments"],bill:["🧾","Bills"],pat:["🧑","Patients"],lab:["🧪","Lab"],stock:["📦","Stock"]};
@@ -6819,7 +6820,7 @@ let syncKickAt=0;
 async function syncKick(manual){if(!fsRoot||!fsRoot.disableNetwork||!isOnline())return;syncKickAt=Date.now();try{await fsRoot.disableNetwork();await new Promise(r=>setTimeout(r,400));await fsRoot.enableNetwork();if(manual)toast("Reconnected. Uploading your changes…")}catch(e){try{await fsRoot.enableNetwork()}catch(x){}if(manual)toast("Couldn't reconnect. Close the app fully and open it again.")}}
 setInterval(()=>{if(syncPending&&isOnline()&&syncSince&&Date.now()-syncSince>45000&&Date.now()-syncKickAt>90000)syncKick(false)},15000);
 document.addEventListener("click",e=>{const c=e.target.closest("#netChip");if(!c||!syncPending)return;const mins=Math.round((Date.now()-(syncSince||Date.now()))/60000);
-  if(confirm(`${syncPending} change${syncPending>1?"s are":" is"} saved on this phone and still uploading${mins>0?" (waiting "+mins+" min)":""}.\n\nNothing is lost. Tap OK to reconnect and try again now.\n\nIf it keeps waiting: close any other tab or window where this app is open, then close the app fully and open it again.`))syncKick(true)});
+  if(confirm(`${syncPending} change${syncPending>1?"s are":" is"} saved on this phone and still uploading${mins>0?" (waiting "+mins+" min)":""}.\n\nNothing is lost. Tap OK to reconnect and try again now.\n\nIf it keeps waiting: close any other tab or window where this app is open, then close the app fully and open it again.${fsLastErr?"\n\nServer message (send a screenshot of this to support):\n"+fsLastErr:"\n\nNo error from the server yet."}`))syncKick(true)});
 window.addEventListener("online",()=>{if(aoUid)aoTouch(true);netUI();if(CLINIC)toast("Back online. Uploading your changes…")});
 window.addEventListener("offline",()=>{netUI();if(CLINIC)toast("No internet. Keep working — everything is saved on this device and will upload when the internet is back.")});
 /* auto log out after no use */
@@ -7093,7 +7094,7 @@ function supSync(id){const inp=$(id);if(!inp)return;let sel=inp.previousElementS
   sel.innerHTML=`<option value="">— Choose supplier —</option>`+list.map(x=>`<option${x.toLowerCase()===v.toLowerCase()?" selected":""}>${esc(x)}</option>`).join("")+`<option value="+">+ Add other supplier…</option>`;
   if(v){const o=[...sel.options].find(o=>o.value.toLowerCase()===v.toLowerCase());if(o)sel.value=o.value}inp.hidden=true}
 /* updates install themselves: when a newer version is published, the app refreshes on its own at a safe moment */
-const APP_BUILD="ds-v235";let updShown=false,updTarget="",updTimer=null;
+const APP_BUILD="ds-v236";let updShown=false,updTarget="",updTimer=null;
 function updSafe(){if(document.querySelector("dialog[open]"))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(pvReal)return false;if(typeof window.__pend==="number"&&window.__pend)return false;return true}
 /* Updates never interrupt someone using the app: a new version loads when the app is next opened
    (fresh start, or coming back after 30+ minutes away), or straight away if they tap "Update now". */
