@@ -179,6 +179,10 @@ body.hf-lab [data-main="lab"],body.hf-inventory [data-main="inventory"],body.hf-
 .kvr{flex:none}.kvr button{white-space:nowrap}.pgnote{display:block;font-size:.75rem;color:var(--muted);margin-top:2px}
 .pgbox{background:#EAF7EF;border:1px solid #CDEBD8;border-radius:12px;padding:8px 12px;margin:4px 0 8px}.pgh{font-size:.75rem;font-weight:800;color:#166534;letter-spacing:.03em;text-transform:uppercase;margin-bottom:4px}
 .pgrow{padding:5px 0;border-top:1px dashed #CDEBD8;font-size:.9rem}.pgrow:first-of-type{border-top:0}.pgrow small{display:block;color:var(--muted);font-size:.76rem}
+.pgrow{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;border:0;border-top:1px dashed #CDEBD8;background:none;color:inherit;font:inherit;cursor:pointer}.pgrc{flex:none;font-size:.75rem;font-weight:700;color:#166534;background:#fff;border:1px solid #BFE3CC;border-radius:999px;padding:4px 10px}
+.rcbig{background:#EAF7EF;border:1px solid #BFE3CC;border-radius:14px;padding:14px 16px;margin-bottom:12px}.rcbig small{display:block;color:#3d6b4d;font-size:.8rem}.rcbig b{font-size:1.8rem;color:#14532D}
+.rcs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.rcs div{border:1px solid var(--line);border-radius:12px;padding:8px 10px}.rcs small{display:block;font-size:.68rem;color:var(--muted);text-transform:uppercase;font-weight:700}.rcs b{font-size:1rem}.rcs .due b{color:#B45309}
+.tpgap{margin:10px 0;padding:10px 12px;border-radius:12px;background:#FFF7E6;border:1px solid #F5D9A8;font-size:.86rem;line-height:1.45}.tpgap .btn{margin-top:8px;display:inline-flex}
 </style>
 <style>
 /* Layout: clinic header + status filters, horizontally scrolling category tabs, one dense stock table that becomes cards on phones */
@@ -1907,6 +1911,7 @@ var iv=setInterval(function(){try{var ready=(typeof CLINIC!=="undefined"&&CLINIC
   </div>
 </div></dialog>
 <dialog id="prpdlg"><div class="dlg"><div class="dh"><h2>Choose pictures for the plan</h2><button type="button" class="x" data-close aria-label="Close">×</button></div><p class="muted small" style="margin:0">Tick the X-rays and pictures to add to this plan's PDF.</p><div id="prp-list" class="prpgrid"></div><div class="actions"><span class="muted small" id="prp-n"></span><div><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" id="prp-ok">Add to plan</button></div></div></div></dialog>
+<dialog id="rcvdlg"><div class="dlg"><div class="dh"><h2>🧾 Payment receipt</h2><button type="button" class="x" data-close aria-label="Close">×</button></div><div id="rcv-body"></div></div></dialog>
 <dialog id="lbvdlg"><div class="dlg"><div class="dh"><h2 id="lbv-t">Lab bill</h2><button type="button" class="x" data-close aria-label="Close">×</button></div><div id="lbv-body"></div></div></dialog>
 <dialog id="lbbdlg"><form class="dlg" id="lbbForm" novalidate>
   <h2>Upload lab bill</h2>
@@ -2338,8 +2343,9 @@ document.addEventListener("click",e=>{if(e.target.closest("[data-gbk]")){openBk(
 /* ===== What's new: add an entry at the TOP of NEWS for every new feature; bump NEWS_V. Everyone sees it once at sign-in. ===== */
 const TOUR_FORCE=/mustafa|art\s*of\s*dent/i;
 const S_=()=>S();
-const NEWS_V=3;
+const NEWS_V=4;
 const NEWS=[
+ {v:4,ic:"🧾",t:"Payment receipt",x:"On a patient's Bills, tap 🧾 Receipt next to a payment to see and send one receipt for the whole amount received that day, with the balance before and after."},
  {v:3,ic:"💵",t:"One payment for the whole treatment plan",x:"On a patient's treatment plan, tap 💵 Receive payment and enter any amount, e.g. Rs 1,00,000. It's taken off the unpaid treatments automatically, done ones first, and the Pending total goes down."},
  {v:2,ic:"🦷",t:"Implant payments: method & pictures",x:"In Lab → Implant suppliers, tap any entry to open it as a bill, like lab bills: mark it paid with the method (Cash, Bank, Easypaisa…), and add the supplier bill and payment screenshot."},
  {v:1,ic:"🎓",t:"App tour",x:"A step-by-step tour of the main features. Find it any time in Menu → 🎓 App tour.",show:[
@@ -3268,7 +3274,7 @@ function renderPatDetail(id){setTimeout(loadXThumbs,0);
       <div class="card" data-sec="treat"><div class="dh"><h3>Account</h3><button class="btn small" data-pstmt>Statement PDF</button></div><div class="kv"><span>Total paid</span><b>${rs(paid)}</b></div><div class="kv"><span>Balance due</span><b class="${bal>0?"due":""}">${rs(bal)}</b></div>${bal>0&&waNum(p.phone)?`<a class="wa sm" style="margin-top:8px" href="${esc(waHref(p.phone,fillT(S().templates.due,{...billVars({patientName:p.name}),balance:rs(bal)})))}" target="_blank" rel="noopener">${WA_IC}<span>Send balance reminder</span></a>`:""}${waNum(p.phone)?`<a class="wa sm" style="margin-top:8px" href="${esc(waHref(p.phone,fillT(S().templates.recall,billVars({patientName:p.name}))))}" target="_blank" rel="noopener">${WA_IC}<span>Send recall (check-up due)</span></a>`:""}</div>
       <div class="card" data-sec="visits"><h3>Appointments</h3>${aps.length?aps.slice(0,8).map(a=>{const s=AST[a.status||"booked"]||AST.booked;return `<button class="kv kvb" data-apopen="${esc(a.id)}"><span>${esc(fmtDate(a.date))}, ${esc(fmtTime(a.time))}<small>${esc(apTr(a))} · OT ${esc(a.chair)}</small></span><span class="chip2 ${s[1]}">${s[0]}</span></button>`}).join(""):`<p class="muted" style="margin:0">No appointments yet.</p>`}</div>
       ${(()=>{const cs=lcList().filter(c=>c.patientId===id).sort((a,b)=>(b.sent||"").localeCompare(a.sent||""));return cs.length?`<div class="card" data-sec="visits"><h3>Lab work</h3>${cs.slice(0,6).map(c=>{const st=LST[c.status||"sent"]||LST.sent;return `<button class="kv kvb" data-lcopen="${esc(c.id)}"><span>${esc(c.work||"Lab work")}${c.teeth?" · "+esc(c.teeth):""}<small>${esc(c.lab||"")} · sent ${esc(c.sent?fmtDate(c.sent):"—")}</small></span><span class="chip2 ${lcLate(c)?"bad":st[1]}">${lcLate(c)?"Late":st[0]}</span></button>`}).join("")}</div>`:""})()}
-      <div class="card" data-sec="treat"><h3>Bills</h3>${(()=>{const gs=pgGroups(id).slice(0,5);return gs.length?`<div class="pgbox"><div class="pgh">💵 Payments received</div>${gs.map(g=>`<div class="pgrow"><span><b>${rs(g.total)}</b> · ${esc(fmtDate(g.date))} · ${esc(payLbl(g.method))}<small>${g.parts.map(x=>esc(x.no)+" "+rs(x.amount)).join(" · ")}</small></span></div>`).join("")}</div>`:""})()}${bills.length?bills.slice(0,8).map(b=>{const t=billCalc(b);return `<button class="kv kvb" data-bopen="${esc(b.id)}"><span>${esc(b.no||"Bill")} · ${esc(fmtDate(b.date))}<small>${esc((b.items||[]).map(i=>i.desc).join(", ").slice(0,60))}</small></span><span class="kvch">${t.bal>0?(t.paid>0?`<span class="chip2 acc">Paid ${rs(t.paid)}</span><span class="chip2 warn">${rs(t.bal)} left</span>`:`<span class="chip2 warn">Due ${rs(t.bal)}</span>`):`<span class="chip2 ok">Paid ${rs(t.total)}</span>`}</span></button>`}).join(""):`<p class="muted" style="margin:0">No bills yet.</p>`}</div>
+      <div class="card" data-sec="treat"><h3>Bills</h3>${(()=>{const gs=pgGroups(id).slice(0,5);return gs.length?`<div class="pgbox"><div class="pgh">💵 Payments received</div>${gs.map(g=>`<button type="button" class="pgrow" data-pgrc="${esc(g.key)}"><span><b>${rs(g.total)}</b> · ${esc(fmtDate(g.date))} · ${esc(payLbl(g.method))}<small>${g.parts.map(x=>esc(x.no)+" "+rs(x.amount)).join(" · ")}</small></span><span class="pgrc">🧾 Receipt</span></button>`).join("")}</div>`:""})()}${bills.length?bills.slice(0,8).map(b=>{const t=billCalc(b);return `<button class="kv kvb" data-bopen="${esc(b.id)}"><span>${esc(b.no||"Bill")} · ${esc(fmtDate(b.date))}<small>${esc((b.items||[]).map(i=>i.desc).join(", ").slice(0,60))}</small></span><span class="kvch">${t.bal>0?(t.paid>0?`<span class="chip2 acc">Paid ${rs(t.paid)}</span><span class="chip2 warn">${rs(t.bal)} left</span>`:`<span class="chip2 warn">Due ${rs(t.bal)}</span>`):`<span class="chip2 ok">Paid ${rs(t.total)}</span>`}</span></button>`}).join(""):`<p class="muted" style="margin:0">No bills yet.</p>`}</div>
     </div>
   </div>
   <div class="card" data-sec="notes" style="margin-top:12px"><h3>Visit notes</h3>
@@ -3515,6 +3521,8 @@ $("patDetail").addEventListener("click",e=>{
   if(t.closest("[data-xadd]"))return openXr();
   const trc=t.closest("[data-tprecv]");if(trc)return tpRecv(trc.dataset.tprecv);
   if(t.closest("[data-planrecv]"))return planRecv();
+  if(t.closest("[data-planmatch]"))return planMatchBills();
+  const pgr=t.closest("[data-pgrc]");if(pgr)return openPgRc(pgr.dataset.pgrc);
   const ta=t.closest("[data-tpadd]");if(ta){const n=+ta.dataset.tpadd||null;if(n)toothSel=null;return openTp(null,n,"prop")}
   if(t.closest("[data-tpadd2]"))return openTp(null,null,"plan");
   const te=t.closest("[data-tpedit]");if(te){const [k,id]=te.dataset.tpedit.split("|");return openTp(id,null,k)}
@@ -3654,6 +3662,7 @@ $("ap-planpick").addEventListener("click",e=>{const b=e.target.closest("[data-pp
   $("ap-toplan").checked=true;try{apVisitUI("")}catch(x){}apPlanPick()});
 function apTxRead(){const L=[{tr:$("ap-tr").value.trim(),tooth:$("ap-tooth").value.trim()}];for(const r of $("ap-txs").children)L.push({tr:r.querySelector("[data-txt]").value.trim(),tooth:r.querySelector("[data-tth]").value.trim()});return L.filter(x=>x.tr)}
 document.addEventListener("click",e=>{const t=e.target.closest("input[data-tpick]");if(!t)return;e.preventDefault();t.blur();const row=t.closest(".aptx,.vdr");if(row)openTeeth(row)});
+$("rcv-body").addEventListener("click",e=>{const a=e.target.closest("[data-pgpdf]");if(a)return pgReceipt(a.dataset.pgpdf,false,a);const w=e.target.closest("[data-pgsend]");if(w)return pgReceipt(w.dataset.pgsend,true,w)});
 $("news-list").addEventListener("click",e=>{const b=e.target.closest("[data-nwshow]");if(!b)return;const n=NEWS[+b.dataset.nwshow];$("newsdlg").close();setTimeout(()=>TOUR.start(n.show.map(x=>({...x}))),200)});
 $("hfList").addEventListener("change",e=>{const c=e.target.closest("[data-hf]");if(!c||!isClinicOwner())return;const h=new Set((SET&&SET.hideFeat)||[]);c.checked?h.delete(c.dataset.hf):h.add(c.dataset.hf);saveSet({...SET,hideFeat:[...h]});hfApply();toast(c.checked?"Shown again":"Hidden for everyone")});
 apdlg.addEventListener("input",e=>{if(e.target.matches("#ap-tr,[data-txt],#ap-pat,#ap-tooth,[data-tth]")){clearTimeout(apdlg.__pp);apdlg.__pp=setTimeout(()=>{try{apPlanPick()}catch(x){}},250)}});
@@ -4746,6 +4755,13 @@ async function tpPayFlow(it,left,editable){const pid=selPat,p=P[pid];const r=awa
   cset("bills",id,{no,createdAt:new Date().toISOString(),...me,patientId:pid,patientName:P[pid].name,phone:P[pid].phone||"",date:today,items:[{desc:cur.tr,tooth:cur.tooth||"",qty:+cur.qty||1,price:+cur.price||0}],discount:Math.max(0,itAmt(cur)-net),note:"Treatment plan",autoItem:cur.id,payments:[pay]});
   const pp=P[pid],l=planOf(pp);cset("patients",pid,{...pp,plan:{...l,items:l.items.map(i=>i.id===cur.id?{...i,billNo:no,billId:id}:i),updatedAt:new Date().toISOString()}});
   toast(rs(amt)+" received ("+payLbl(r)+") · "+no+(amt<left?" · "+rs(left-amt)+" left":" · fully paid"))}
+/* Keep the plan's bills in step with the plan total (after all plan discounts) */
+function planBillGap(pl){const c=planCalc(pl),ids=[...new Set(pl.items.map(i=>i.billId).filter(id=>id&&B[id]))],billsTot=ids.reduce((a,id)=>a+billCalc(B[id]).total,0),unb=pl.items.filter(i=>!(i.billId&&B[i.billId])).reduce((a,i)=>a+itemNet(pl,i),0);
+  return {diff:Math.round(billsTot+unb-c.total),ids,billsTot,unb}}
+function planMatchBills(){const pid=selPat,p=P[pid],pl=planOf(p),g=planBillGap(pl);if(Math.abs(g.diff)<1)return;
+  const last=g.ids.map(id=>[id,B[id]]).sort((a,b)=>String(b[1].createdAt||b[1].date||"").localeCompare(String(a[1].createdAt||a[1].date||"")))[0];if(!last)return;const [bid,b]=last,t=billCalc(b),nd=Math.max(0,Math.min(t.sub,Math.round((+b.discount||0)+g.diff)));
+  if(!confirm(`The bills for this plan add up to ${rs(Math.abs(g.diff))} ${g.diff>0?"more":"less"} than the plan total after discounts.\n\nChange the discount on ${b.no||"the latest bill"} from ${rs(+b.discount||0)} to ${rs(nd)} so the bills match the plan?`))return;
+  cset("bills",bid,{...b,discount:nd});toast("Bills now match the treatment plan")}
 /* One payment for the whole plan: spread it over unpaid treatments, done ones first (oldest first), then planned ones */
 function planAlloc(pid,amt){const p=P[pid],pl=planOf(p);let rem=amt;const out=[],seenB=new Set();
   const order=[...pl.items.filter(i=>i.done).sort((a,b)=>String(a.doneOn||"").localeCompare(String(b.doneOn||""))),...pl.items.filter(i=>!i.done)];
@@ -4760,7 +4776,7 @@ async function planRecv(){const pid=selPat,p=P[pid];if(!p)return;const pl=planOf
   const today=ymd(new Date()),pgId=nid("pg"),base={pg:pgId,pgAmt:r.amount,date:today,method:r.method,...(r.bank?{bank:r.bank}:{}),...(r.ref?{ref:r.ref}:{}),...(r.receipt?{receipt:r.receipt}:{}),planPay:true,...me};
   for(const o of out.filter(o=>o.billed)){const b=B[o.it.billId];cset("bills",o.it.billId,{...b,payments:[...(b.payments||[]),{...base,amount:o.take,auto:o.it.id}]})}
   const nb=out.filter(o=>!o.billed);if(nb.length){const id=nid("b"),no=nextBillNo(today),pl2=planOf(P[pid]);
-    cset("bills",id,{no,createdAt:new Date().toISOString(),...me,patientId:pid,patientName:P[pid].name,phone:P[pid].phone||"",date:today,items:nb.map(o=>({desc:o.it.tr,tooth:o.it.tooth||"",qty:+o.it.qty||1,price:+o.it.price||0})),discount:Math.max(0,nb.reduce((a,o)=>a+itAmt(o.it)-itemNet(pl2,o.it),0)),note:"Treatment plan",payments:[{...base,amount:nb.reduce((a,o)=>a+o.take,0)}]});
+    cset("bills",id,{no,createdAt:new Date().toISOString(),...me,patientId:pid,patientName:P[pid].name,phone:P[pid].phone||"",date:today,items:nb.map(o=>({desc:o.it.tr,tooth:o.it.tooth||"",qty:+o.it.qty||1,price:+o.it.price||0})),discount:(()=>{const amt=nb.reduce((a,o)=>a+itAmt(o.it),0),ids=new Set(nb.map(o=>o.it.id)),others=[...new Set(pl2.items.filter(i=>!ids.has(i.id)).map(i=>i.billId).filter(id=>id&&B[id]))].reduce((a,id)=>a+billCalc(B[id]).total,0),rest=pl2.items.filter(i=>!ids.has(i.id)&&!(i.billId&&B[i.billId])).reduce((a,i)=>a+itemNet(pl2,i),0),target=planCalc(pl2).total-others-rest;return Math.round(Math.max(0,Math.min(amt,amt-target)))})(),note:"Treatment plan",payments:[{...base,amount:nb.reduce((a,o)=>a+o.take,0)}]});
     const pp=P[pid],l=planOf(pp),ids=new Set(nb.map(o=>o.it.id));cset("patients",pid,{...pp,plan:{...l,items:l.items.map(i=>ids.has(i.id)?{...i,billNo:no,billId:id}:i),updatedAt:new Date().toISOString()}})}
   toast("✓ "+rs(r.amount)+" received ("+payLbl(r)+") · "+rs(Math.max(0,pend-r.amount))+" still pending")}
 /* A plan payment split over several bills is one "received" amount on one day */
@@ -4768,12 +4784,39 @@ function payGrpKey(x){return x.pg||(x.planPay?["L",x.date,x.method,x.bank||"",x.
 function pgGroups(pid){const g={};for(const [id,b] of Object.entries(B)){if(b.patientId!==pid)continue;for(const x of b.payments||[]){const k=payGrpKey(x);if(!k)continue;(g[k]=g[k]||{key:k,date:x.date,method:x,total:0,parts:[]});g[k].total+=+x.amount||0;g[k].parts.push({id,no:b.no||"bill",amount:+x.amount||0})}}
   return Object.values(g).sort((a,b)=>String(b.date).localeCompare(String(a.date)))}
 function pgOf(b,x){const k=payGrpKey(x);if(!k||!b.patientId)return null;const g=pgGroups(b.patientId).find(y=>y.key===k);return g&&g.parts.length>1?g:null}
+/* Payment receipt: one amount received on one day, with the patient's balance before and after */
+function pgSummary(pid,g){const bills=Object.values(B).filter(b=>b.patientId===pid),total=bills.reduce((a,b)=>a+billCalc(b).total,0),bal=bills.reduce((a,b)=>a+billCalc(b).bal,0);return {total,bal,before:bal+g.total,paidAll:total-bal}}
+function receiptInner(pid,g){const p=P[pid]||{},c=S().clinic,logo=clinicLogo(),sm=pgSummary(pid,g),m=g.method||{};
+  return `<div class="inv"><style>${INV_CSS}.inv .rcamt{margin:18px 28px;padding:18px 22px;border-radius:14px;background:#EAF7EF;border:1px solid #BFE3CC;display:flex;justify-content:space-between;align-items:center}.inv .rcamt b{font-size:30px;color:#14532D}.inv .rcamt small{display:block;color:#3d6b4d;font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.inv .rcsum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 28px 0}.inv .rcsum div{border:1px solid #dde5e2;border-radius:12px;padding:10px 12px}.inv .rcsum small{display:block;font-size:11px;color:#5e6e73;text-transform:uppercase;letter-spacing:.05em;font-weight:700}.inv .rcsum b{font-size:18px}.inv .rcsum .due b{color:#B45309}</style>
+<div class="bar"></div>
+<div class="hd"><div class="brand">${logo?`<img src="${esc(logo)}" alt="">`:""}<div><p class="cn">${esc(c.name)}</p>${c.tagline?`<p class="tag">${esc(c.tagline)}</p>`:""}<div class="ci">Phone / WhatsApp: ${esc(c.phone)}</div></div></div>
+<div class="ttl"><h1>PAYMENT RECEIPT</h1><p>Date: <b>${esc(fmtDate(g.date))}</b></p>${p.fileNo?`<p>File no. <b>${esc(p.fileNo)}</b></p>`:""}<span class="stamp ok">RECEIVED</span></div></div>
+${invDocsHTML((planOf(p)||{}).dentist||"")}
+<div class="pt"><div><span>Received from</span><b>${esc(p.name||"")}</b></div><div><span>Mobile</span>${esc(p.phone||"—")}</div></div>
+<div class="rcamt"><div><small>Amount received</small>${esc(payLbl(m))}${m.ref?" · "+esc(m.ref):""}</div><b>${rs(g.total)}</b></div>
+<table><thead><tr><th>Applied to bill</th><th>Date</th><th>Treatment</th><th class="r">Amount</th></tr></thead><tbody>${g.parts.map(x=>{const b=B[x.id]||{};return `<tr><td>${esc(x.no)}</td><td>${esc(fmtDate(b.date))}</td><td>${esc((b.items||[]).map(i=>i.desc).join(", ").slice(0,70))}</td><td class="r">${rs(x.amount)}</td></tr>`}).join("")}</tbody></table>
+<div class="rcsum"><div><small>Balance before</small><b>${rs(sm.before)}</b></div><div><small>Paid today</small><b>${rs(g.total)}</b></div><div class="due"><small>Balance now</small><b>${rs(sm.bal)}</b></div></div>
+${invContactHTML()}
+<p class="gen">Computer-generated receipt · ${esc(p.name||"")}</p></div>`}
+async function pgReceipt(key,send,btn){const pid=selPat,p=P[pid],g=pgGroups(pid).find(x=>x.key===key);if(!p||!g)return;const old=btn?btn.innerHTML:"";if(btn){btn.disabled=true;btn.textContent="Preparing PDF…"}
+  try{const blob=await htmlPdfBlob(receiptInner(pid,g)),name="Receipt-"+String(p.name||"patient").replace(/[^A-Za-z0-9]+/g,"-")+"-"+g.date+".pdf",sm=pgSummary(pid,g),c=S().clinic;
+    if(send){const msg=`Salam ${p.name},\n\nThank you. We have received *${rs(g.total)}* on ${fmtDate(g.date)} (${payLbl(g.method)}).\n\n*Balance before:* ${rs(sm.before)}\n*Paid today:* ${rs(g.total)}\n*Balance now:* ${rs(sm.bal)}\n\nWarm regards,\nTeam ${c.name}`;
+      if(!window.claude&&navigator.canShare){const file=new File([blob],name,{type:"application/pdf"});if(navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:"Payment receipt",text:msg});return}catch(e){if(e&&e.name==="AbortError")return}}}
+      if(await propSave(blob,name)){window.open(waHref(p.phone,msg),"_blank","noopener");toast("PDF saved. Attach it in the WhatsApp chat with 📎.")}return}
+    if(await propSave(blob,name))toast("Receipt PDF saved")}catch(e){toast("Couldn't make the PDF. Try again.")}finally{if(btn){btn.disabled=false;btn.innerHTML=old}}}
+function openPgRc(key){const pid=selPat,p=P[pid],g=pgGroups(pid).find(x=>x.key===key);if(!g)return;const sm=pgSummary(pid,g);
+  $("rcv-body").innerHTML=`<div class="rcv"><div class="rcbig"><small>Received on ${esc(fmtDate(g.date))} · ${esc(payLbl(g.method))}</small><b>${rs(g.total)}</b></div>
+  <div class="rcs"><div><small>Balance before</small><b>${rs(sm.before)}</b></div><div><small>Paid today</small><b>${rs(g.total)}</b></div><div class="due"><small>Balance now</small><b>${rs(sm.bal)}</b></div></div>
+  <h3 class="h3s">Applied to</h3>${g.parts.map(x=>`<div class="kv"><span>${esc(x.no)}<small style="display:block">${esc(((B[x.id]||{}).items||[]).map(i=>i.desc).join(", ").slice(0,60))}</small></span><b>${rs(x.amount)}</b></div>`).join("")}
+  <div class="actions" style="margin-top:14px"><button type="button" class="btn" data-pgpdf="${esc(key)}">📄 Receipt PDF</button>${waNum(p.phone)?`<button type="button" class="wa sm" data-pgsend="${esc(key)}">${WA_IC}<span>Send receipt</span></button>`:""}</div></div>`;openD($("rcvdlg"))}
 function planPaid(pl){const ids=[...new Set(pl.items.filter(i=>i.billId&&B[i.billId]).map(i=>i.billId))];return ids.reduce((a,id)=>a+billCalc(B[id]).paid,0)}
 function planCard(p){const tp=planOf(p);if(!tp.items.length)return "";const c=planCalc(tp),pct=c.total?Math.round(c.done/c.total*100):0,unb=tp.items.filter(i=>i.done&&!i.billNo).length;
   return `<div class="card tpcard tpactive" style="margin-top:12px"><div class="dh"><div><h3>Treatment plan</h3><p class="muted small" style="margin:2px 0 0">${c.nDone} of ${c.n} done</p></div><button class="btn small" data-tpadd2>+ Add</button></div>
   <div class="tpprog"><div class="bar"><i style="width:${pct}%"></i></div></div>
   ${canShares()?(()=>{const d=tp.dentist||"",own=d&&shOwner(d);return `<div class="tpsh"><b>🔒 Dentist share</b><label>Treated by <select data-tpsh="dentist"><option value="">Not set</option>${[...new Set([...dentists().map(x=>x.name),d].filter(Boolean))].map(n=>`<option${n===d?" selected":""}>${esc(n)}</option>`).join("")}</select></label>${d&&!own?`<label>Share <input type="number" min="0" max="100" inputmode="numeric" data-tpsh="sharePct" value="${tp.sharePct??""}" placeholder="${shRate(d)}">%</label><small class="muted">${tp.sharePct!==undefined&&tp.sharePct!==""?"Used for every bill from this plan":"Empty = normal "+shRate(d)+"%"}</small>`:own?`<small class="muted">Owner · all to clinic</small>`:""}</div>`})():""}
   ${tpItems("plan",c,true)}${tpDiscRow("plan",c)}
+  ${(()=>{const g=planBillGap(tp);return Math.abs(g.diff)>=1&&g.ids.length&&can("bill_edit")?`<div class="tpgap">⚠️ The bills for this plan add up to <b>${rs(Math.abs(g.diff))} ${g.diff>0?"more":"less"}</b> than the plan total after discounts, so Billing shows a different pending amount. <button type="button" class="btn small" data-planmatch>Match bills to plan</button></div>`:""})()}
   ${(()=>{const paid=Math.min(c.total,planPaid(tp)),pend=Math.max(0,c.total-paid);return `<div class="tsbox"><div class="t"><small>Total${c.disc?" (after discount)":""}</small><b>${rs(c.total)}</b></div><div class="p"><small>Paid</small><b>${rs(paid)}</b></div><div class="d${pend>0?"":" z"}"><small>Pending</small><b>${rs(pend)}</b></div></div>`})()}
   <div class="tsact">${(()=>{const pd=Math.max(0,c.total-Math.min(c.total,planPaid(tp)));return pd>0&&can("bill_edit")?`<button type="button" class="btn small primary" data-planrecv style="background:#1B8A4B;border-color:#1B8A4B">💵 Receive payment</button>`:""})()}${unb?`<button type="button" class="btn small primary" data-tpbill>Bill ${pl(unb,"done item")}</button>`:""}${waNum(p.phone)?`<button type="button" class="wa sm" data-tpbillsend>${WA_IC}<span>Send bill</span></button>`:""}<button type="button" class="btn small" data-tpbillpdf>Bill PDF</button><button type="button" class="btn small cbbtn" data-tpcustom>🧾 Sample bill</button></div></div>`}
 const tpdlg=$("tpdlg");let tpEdit=null,tpKind="prop",tpReset=false,propOpen=false;const propInc={x:true,n:true,f:true};
@@ -6925,7 +6968,7 @@ function supSync(id){const inp=$(id);if(!inp)return;let sel=inp.previousElementS
   sel.innerHTML=`<option value="">— Choose supplier —</option>`+list.map(x=>`<option${x.toLowerCase()===v.toLowerCase()?" selected":""}>${esc(x)}</option>`).join("")+`<option value="+">+ Add other supplier…</option>`;
   if(v){const o=[...sel.options].find(o=>o.value.toLowerCase()===v.toLowerCase());if(o)sel.value=o.value}inp.hidden=true}
 /* updates install themselves: when a newer version is published, the app refreshes on its own at a safe moment */
-const APP_BUILD="ds-v222";let updShown=false,updTarget="",updTimer=null;
+const APP_BUILD="ds-v223";let updShown=false,updTarget="",updTimer=null;
 function updSafe(){if(document.querySelector("dialog[open]"))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(pvReal)return false;if(typeof window.__pend==="number"&&window.__pend)return false;return true}
 /* Updates never interrupt someone using the app: a new version loads when the app is next opened
    (fresh start, or coming back after 30+ minutes away), or straight away if they tap "Update now". */
