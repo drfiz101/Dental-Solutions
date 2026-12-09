@@ -1299,6 +1299,7 @@ html:root body.no-money #dashView .dgrid>.card.d-rep,html:root body.no-money #da
 .vdl{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:start}.vdl.off{opacity:.6}
 .vdr{display:grid;grid-template-columns:22px minmax(0,1fr) 74px 92px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.vdr.off{opacity:.5}.vdr>input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}.vdr b{font-size:.92rem;line-height:1.25}.vdr input:not([type=checkbox]){min-width:0;width:100%!important;height:38px;border:1.5px solid var(--line);border-radius:10px;padding:0 8px;font:inherit;background:var(--surface);color:var(--ink)}.vdr small{font-size:.75rem}
 .vdowe{display:flex;flex-direction:column;gap:6px}.vdowe button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card,#fff);color:inherit;font:inherit;cursor:pointer}.vdowe button[aria-pressed="true"]{border-color:#1B8A4B;background:#EAF7EF}.vdowe .tg{font-size:.72rem;font-weight:800;padding:2px 7px;border-radius:99px;margin-right:6px;white-space:nowrap}.vdowe .tg.pp{background:#FEF3C7;color:#92400E}.vdowe .tg.up{background:#FDE8E8;color:#9B1C1C}.nnp{border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}.nnp h4{margin:0;font-size:1rem}.nnp .nnm{color:var(--muted,#667);font-size:.82rem;margin:2px 0 8px}.nnp ul{margin:0 0 10px;padding-left:18px}.nnp li{margin:3px 0}.nnp li small{color:var(--muted,#667)}.nnp .nna{display:flex;gap:8px;flex-wrap:wrap}
+#netChip.sync{cursor:pointer}
 .vdowe .vdoh{display:flex;justify-content:space-between;margin:8px 2px 0;font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#667)}.vdowe .vdoh span{color:var(--ink,#123)}.vdowe .vdpaid{font-size:.85rem;margin-top:6px}.vdowe .vdpaid summary{cursor:pointer;font-weight:700;color:#1B8A4B}.vdowe .vdpaid p{margin:6px 0 0;color:var(--muted,#667)}.vdowe .tg.pn{background:#EDE9FE;color:#5B21B6}.vdowe .tg.td{background:#E0EEFF;color:#1E40AF}.vdowe small{display:block;color:var(--muted,#667);font-size:.8rem}.vdowe b{white-space:nowrap}.vdpamt{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;margin-top:10px}.vdpamt label{font-weight:700;font-size:.9rem}.vdpamt input{height:40px;width:100%!important}.undobtn{font-weight:700}
 .vdbill{display:grid;grid-template-columns:auto 90px 1fr;gap:10px;align-items:center;margin-top:14px;padding-top:12px;border-top:2px solid var(--ink)}.vdbill label{font-weight:700;font-size:.9rem}.vdbill input{width:100%!important;height:38px}.vdtg{display:flex;flex-direction:column;gap:6px}.vdtg button{text-align:left;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:.9rem}.vdtg button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);font-weight:700}.vdtg small{color:var(--muted);font-weight:400}
 .vdtot2{display:flex;justify-content:flex-end;gap:10px;align-items:baseline}.vdtot2 b{font-size:1.2rem;white-space:nowrap}
@@ -3038,8 +3039,8 @@ function S(){const s=SET||{};return {clinic:{...DEF_SET.clinic,...(s.clinic||{})
 const nid=p=>p+"-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const STORES={patients:()=>P,appts:()=>A,bills:()=>B};
 /* offline-first writes: saved on this device at once, uploaded when internet is back */
-let syncPending=0;
-function W(p,msg){syncPending++;netUI();return p.then(()=>{},e=>{toast((typeof msg==="function"?msg(e):msg)||"Couldn't save.")}).finally(()=>{syncPending=Math.max(0,syncPending-1);netUI()})}
+let syncPending=0,syncSince=0;
+function W(p,msg){if(!syncPending)syncSince=Date.now();syncPending++;netUI();return p.then(()=>{},e=>{toast((typeof msg==="function"?msg(e):msg)||"Couldn't save.")}).finally(()=>{syncPending=Math.max(0,syncPending-1);netUI()})}
 /* ===== activity feed (notification centre) ===== */
 const ACT_C={appt:["📅","Appointments"],bill:["🧾","Bills"],pat:["🧑","Patients"],lab:["🧪","Lab"],stock:["📦","Stock"]};
 let actLast={};
@@ -6452,7 +6453,7 @@ function leaveClinic(){aoStop();document.body.classList.remove("ws-on");if(unsub
 function setupFirebase(){
   if(!window.firebase||!window.FIREBASE_CONFIG){if(window.__bootFail)window.__bootFail("Part of the app couldn't download. Check your internet connection and tap Repair app.","firebase");$("login").hidden=false;$("loginForm").hidden=true;$("loginErr").textContent="The app couldn't load. Check the internet connection and reload.";$("loginErr").hidden=false;return}
   firebase.initializeApp(FIREBASE_CONFIG);
-  const fs=firebase.firestore();try{fs.settings({cacheSizeBytes:300*1024*1024,merge:true})}catch(e){}fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});fsRoot=fs;
+  const fs=firebase.firestore();try{fs.settings({cacheSizeBytes:300*1024*1024,experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});fsRoot=fs;
   firebase.auth().onAuthStateChanged(u=>{window.__appReady=true;const seq=++authSeq;leaveClinic();
     if(!u){hideGate();$("login").hidden=false;$("who").hidden=true;render();return}
     if(registering)return;
@@ -6813,6 +6814,12 @@ function netUI(){const c=$("netChip");if(!c)return;const on=isOnline();clearTime
   const ln=$("loginNet");if(ln)ln.hidden=on}
 function netCheckQueued(){if(!fsRoot||!fsRoot.waitForPendingWrites)return;let done=false;const t=setTimeout(()=>{if(!done){syncPending++;netUI();fsRoot.waitForPendingWrites().then(()=>{},()=>{}).finally(()=>{syncPending=Math.max(0,syncPending-1);netUI()})}},800);
   fsRoot.waitForPendingWrites().then(()=>{done=true;clearTimeout(t)},()=>{done=true;clearTimeout(t)})}
+/* Stuck uploads: reconnect to the server (tap the chip, or automatically after 45 s) */
+let syncKickAt=0;
+async function syncKick(manual){if(!fsRoot||!fsRoot.disableNetwork||!isOnline())return;syncKickAt=Date.now();try{await fsRoot.disableNetwork();await new Promise(r=>setTimeout(r,400));await fsRoot.enableNetwork();if(manual)toast("Reconnected. Uploading your changes…")}catch(e){try{await fsRoot.enableNetwork()}catch(x){}if(manual)toast("Couldn't reconnect. Close the app fully and open it again.")}}
+setInterval(()=>{if(syncPending&&isOnline()&&syncSince&&Date.now()-syncSince>45000&&Date.now()-syncKickAt>90000)syncKick(false)},15000);
+document.addEventListener("click",e=>{const c=e.target.closest("#netChip");if(!c||!syncPending)return;const mins=Math.round((Date.now()-(syncSince||Date.now()))/60000);
+  if(confirm(`${syncPending} change${syncPending>1?"s are":" is"} saved on this phone and still uploading${mins>0?" (waiting "+mins+" min)":""}.\n\nNothing is lost. Tap OK to reconnect and try again now.\n\nIf it keeps waiting: close any other tab or window where this app is open, then close the app fully and open it again.`))syncKick(true)});
 window.addEventListener("online",()=>{if(aoUid)aoTouch(true);netUI();if(CLINIC)toast("Back online. Uploading your changes…")});
 window.addEventListener("offline",()=>{netUI();if(CLINIC)toast("No internet. Keep working — everything is saved on this device and will upload when the internet is back.")});
 /* auto log out after no use */
@@ -7086,7 +7093,7 @@ function supSync(id){const inp=$(id);if(!inp)return;let sel=inp.previousElementS
   sel.innerHTML=`<option value="">— Choose supplier —</option>`+list.map(x=>`<option${x.toLowerCase()===v.toLowerCase()?" selected":""}>${esc(x)}</option>`).join("")+`<option value="+">+ Add other supplier…</option>`;
   if(v){const o=[...sel.options].find(o=>o.value.toLowerCase()===v.toLowerCase());if(o)sel.value=o.value}inp.hidden=true}
 /* updates install themselves: when a newer version is published, the app refreshes on its own at a safe moment */
-const APP_BUILD="ds-v234";let updShown=false,updTarget="",updTimer=null;
+const APP_BUILD="ds-v235";let updShown=false,updTarget="",updTimer=null;
 function updSafe(){if(document.querySelector("dialog[open]"))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(pvReal)return false;if(typeof window.__pend==="number"&&window.__pend)return false;return true}
 /* Updates never interrupt someone using the app: a new version loads when the app is next opened
    (fresh start, or coming back after 30+ minutes away), or straight away if they tap "Update now". */
