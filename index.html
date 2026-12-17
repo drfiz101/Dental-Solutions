@@ -4649,9 +4649,9 @@ ${invContactHTML()}
 <p class="gen">Computer-generated bill · ${esc(b.no||"")} · printed ${esc(fmtDate(ymd(new Date())))}</p></div>`;
 }
 /* ===== Thermal receipt (80 mm / 58 mm roll) ===== */
-const THERM_CSS=`.th{width:72mm;margin:0 auto;padding:2mm 0 4mm;font:12px/1.35 "Courier New",ui-monospace,Menlo,monospace;color:#000;background:#fff}
-.th *{box-sizing:border-box}.th .c{text-align:center}.th h1{font:800 16px/1.2 Arial,Helvetica,sans-serif;margin:0;text-transform:uppercase;letter-spacing:.02em}
-.th .tg{font-style:italic;font-size:11px;margin:1px 0 0}.th .sm{font-size:11px}.th hr{border:0;border-top:1px dashed #000;margin:6px 0}.th hr.d{border-top:2px solid #000}
+const THERM_CSS=`.th{width:72mm;margin:0 auto;padding:9mm 0 8mm;font:600 12.5px/1.4 Arial,Helvetica,sans-serif;color:#000;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.th *{color:#000}
+.th *{box-sizing:border-box}.th .c{text-align:center}.th h1{font:900 17px/1.25 Arial,Helvetica,sans-serif;margin:0;padding-top:1mm;text-transform:uppercase;letter-spacing:.02em}
+.th .tg{font-style:italic;font-size:11.5px;margin:2px 0 0}.th .sm{font-size:11.5px}.th hr{border:0;border-top:1.5px dashed #000;margin:6px 0}.th hr.d{border-top:2px solid #000}
 .th .r{display:flex;justify-content:space-between;gap:6px}.th .r>span:last-child{text-align:right;white-space:nowrap}
 .th .it{margin:4px 0}.th .it b{font-family:Arial,Helvetica,sans-serif;font-size:12.5px}.th .big{font:800 15px Arial,Helvetica,sans-serif}
 .th .box{border:2px solid #000;padding:4px 6px;margin:6px 0;font:800 14px Arial,Helvetica,sans-serif}.th .ttl{font:800 13px Arial,Helvetica,sans-serif;letter-spacing:.15em}
@@ -5953,6 +5953,13 @@ function secAuth(){const a=firebase.apps.find(x=>x.name==="ds-sec")||firebase.in
 async function makeLogin(email,pw){const au=secAuth();const cr=await au.createUserWithEmailAndPassword(email,pw);const uid=cr.user.uid;try{await au.signOut()}catch(e){}return uid}
 const authMsg=x=>{const c=(x&&x.code)||"";return /email-already-in-use/.test(c)?"That username is already taken in this clinic.":/weak-password/.test(c)?"Password must be at least 6 characters.":/network/.test(c)?"No internet connection.":/permission/.test(c)?"You don't have permission to do that.":"Something went wrong ("+(c||"error")+")."};
 /* staff access screen = clinic members */
+/* Staff logins with the Dentist role also appear in the dentist lists (booking, bills, plans) */
+function syncDentTeam(list){try{if(!list||!list.length||!SET_LOADED||myRole()!=="admin")return;const team=[...(S().team||[])],have=new Set(team.map(t=>String(t.name||"").trim().toLowerCase()));let add=0;
+  for(const m of list){if(m.deleted||m.active===false||String(m.title||"").toLowerCase()!=="dentist")continue;const n=String(m.name||m.username||"").trim();if(!n||have.has(n.toLowerCase()))continue;team.push({name:n,role:"Dentist"});have.add(n.toLowerCase());add++}
+  if(add)saveSet({...SET,team},{sys:true})}catch(e){}}
+let dentSyncDone=false;
+function dentSyncOnce(){if(dentSyncDone||!SET_LOADED||myRole()!=="admin"||!CLINIC||!fsRoot)return;dentSyncDone=true;memCol().get().then(sn=>syncDentTeam(sn.docs.map(d=>({uid:d.id,...d.data()})))).catch(()=>{dentSyncDone=false})}
+setInterval(dentSyncOnce,20000);
 const acdlg=$("acdlg");let acMembers=[];
 function acCard(p,kind){const isNew=kind==="new",admin=p.role==="admin",me2=p.uid&&window.firebase&&firebase.apps.length&&firebase.auth().currentUser&&p.uid===firebase.auth().currentUser.uid,ps=new Set(Array.isArray(p.perms)?p.perms:DEF_STAFF),groups=[...new Set(PERMS.map(x=>x.g))];
   return `<div class="acc${admin?" isadmin":""}" data-kind="${kind}" data-uid="${esc(p.uid||"")}">
@@ -5968,7 +5975,7 @@ function acCard(p,kind){const isNew=kind==="new",admin=p.role==="admin",me2=p.ui
 async function openAccess(){if(!fsRoot){toast("Staff logins are managed in the online app.");return}
   $("ac-list").innerHTML=`<div class="phload"><div class="spin"></div></div>`;$("ac-err").hidden=true;$("ac-note").innerHTML=`Staff sign in with clinic code <b>${esc(CLINIC)}</b>, their username and password. Tap <b>Set new password</b> on anyone's card to give them a new password (they keep the same username), or <b>Delete login</b> to remove them.`;openD(acdlg);
   await pwLoad();
-  try{const sn=await memCol().get();acMembers=sn.docs.map(d=>({uid:d.id,...d.data()})).filter(m=>!m.deleted&&!m.replacedBy).sort((a,b)=>(b.role==="admin")-(a.role==="admin")||String(a.name||"").localeCompare(b.name||""));
+  try{const sn=await memCol().get();acMembers=sn.docs.map(d=>({uid:d.id,...d.data()})).filter(m=>!m.deleted&&!m.replacedBy).sort((a,b)=>(b.role==="admin")-(a.role==="admin")||String(a.name||"").localeCompare(b.name||""));syncDentTeam(acMembers);
     $("ac-list").innerHTML=acMembers.map(m=>acCard(m,"member")).join("")}catch(e){$("ac-list").innerHTML=`<p class="perr">Couldn't load logins. ${esc(authMsg(e))}</p>`}}
 
 
@@ -6055,6 +6062,7 @@ $("acForm").addEventListener("submit",async e=>{e.preventDefault();const err=$("
       const uid=c.dataset.uid,m=acMembers.find(x=>x.uid===uid);if(!m)continue;const act=c.querySelector(".ac-a"),active=act?act.checked:m.active!==false;
       const dis=c.querySelector(".ac-r").disabled,nv={...m,name:name||m.name,role:dis?m.role:role,title:dis?(m.title||""):title,perms,active};delete nv.uid;
       if(JSON.stringify(nv)!==JSON.stringify({...m,uid:undefined}))await memCol().doc(uid).set(nv)}
+    try{const sn=await memCol().get();syncDentTeam(sn.docs.map(d=>({uid:d.id,...d.data()})))}catch(x){}
     acdlg.close();toast("Logins saved")}
   catch(x){err.textContent=x&&x.msg?x.msg:authMsg(x);err.hidden=false}
   finally{sb.disabled=false;sb.textContent="Save access"}});
@@ -7124,7 +7132,7 @@ function supSync(id){const inp=$(id);if(!inp)return;let sel=inp.previousElementS
   sel.innerHTML=`<option value="">— Choose supplier —</option>`+list.map(x=>`<option${x.toLowerCase()===v.toLowerCase()?" selected":""}>${esc(x)}</option>`).join("")+`<option value="+">+ Add other supplier…</option>`;
   if(v){const o=[...sel.options].find(o=>o.value.toLowerCase()===v.toLowerCase());if(o)sel.value=o.value}inp.hidden=true}
 /* updates install themselves: when a newer version is published, the app refreshes on its own at a safe moment */
-const APP_BUILD="ds-v237";let updShown=false,updTarget="",updTimer=null;
+const APP_BUILD="ds-v239";let updShown=false,updTarget="",updTimer=null;
 function updSafe(){if(document.querySelector("dialog[open]"))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(pvReal)return false;if(typeof window.__pend==="number"&&window.__pend)return false;return true}
 /* Updates never interrupt someone using the app: a new version loads when the app is next opened
    (fresh start, or coming back after 30+ minutes away), or straight away if they tap "Update now". */
