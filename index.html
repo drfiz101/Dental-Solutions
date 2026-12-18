@@ -5987,9 +5987,10 @@ function seenPing(open){try{if(!db||!MEM||pvReal)return;const u=firebase.auth().
   if(fsRoot&&CLINIC){const ud={...doc,code:CLINIC,clinic:(CDOC&&CDOC.name)||CLINIC};delete ud.kind;fsRoot.collection("usage").doc(`${CLINIC}_${u.uid}_${d}`).set(ud,{merge:true}).catch(()=>{})}}catch(e){}}
 setInterval(()=>{if(document.visibilityState==="visible")seenPing(false)},10*60000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")seenPing(true)});
-const canSeeUse=()=>!pvReal&&(isClinicOwner()||(myRole()==="admin"&&!(CDOC&&CDOC.ownerUid)));
+/* "Who's using the app" is only for the Dental Solutions owner, signed in at Al Awan */
+const canSeeUse=()=>!pvReal&&isSuper()&&(CLINIC||"alawan")==="alawan";
 function agoTxt(iso){if(!iso)return "never";const m=(Date.now()-new Date(iso).getTime())/60000;if(m<15)return "using now";if(m<60)return Math.round(m)+" min ago";const h=m/60;if(h<24&&ymd(new Date(iso))===ymd(new Date()))return "today "+fmtTime(new Date(iso).toTimeString().slice(0,5));if(h<48)return "yesterday";return Math.round(h/24)+" days ago"}
-async function openUse(){if(!canSeeUse()&&!(isSuper()&&!pvReal))return;$("use-seg").hidden=!(fsRoot&&isSuper());$("use-sum").hidden=true;$("use-sum").innerHTML="";for(const b of document.querySelectorAll("[data-useg]"))b.setAttribute("aria-pressed",String(b.dataset.useg==="me"));if(!canSeeUse()){openD($("usedlg"));return openUseAll()}const box=$("use-list");box.innerHTML=`<p class="muted">Loading…</p>`;openD($("usedlg"));
+async function openUse(){if(!canSeeUse())return;$("use-seg").hidden=!(fsRoot&&isSuper());$("use-sum").hidden=true;$("use-sum").innerHTML="";for(const b of document.querySelectorAll("[data-useg]"))b.setAttribute("aria-pressed",String(b.dataset.useg==="me"));if(!canSeeUse()){openD($("usedlg"));return openUseAll()}const box=$("use-list");box.innerHTML=`<p class="muted">Loading…</p>`;openD($("usedlg"));
   let mem=[];try{const sn=await memCol().get();mem=sn.docs.map(d=>({uid:d.id,...d.data()})).filter(m=>m.active!==false&&!m.replacedBy&&m.uid!==(firebase.auth().currentUser||{}).uid)}catch(e){}
   const seen=Object.values(logs).filter(l=>l.kind==="seen"),acts=actList(),d7=ymd(new Date(Date.now()-6*864e5)),d30=ymd(new Date(Date.now()-29*864e5)),today=ymd(new Date());
   const keyOf=x=>x.uid||"";const byUid={};for(const m of mem)byUid[m.uid]=m;
@@ -6023,7 +6024,7 @@ async function openUseAll(){if(!fsRoot||!isSuper())return;const box=$("use-list"
     <div class="ug"><div><small>People used (7 days)</small><b>${r.wk} / ${r.ppl.length}</b></div><div><small>Days active (30)</small><b>${r.days30}</b></div><div><small>App opens (7 days)</small><b>${r.opens7}</b></div><div><small>Admin</small><b style="font-size:.8rem">${esc(r.c.ownerName||"—")}</b></div></div>
     <div class="uacts">${r.ppl.length?r.ppl.map(p=>{const [k2]=dotOf(p.last);return `<div class="upr"><i class="udot ${k2}"></i><span><b>${esc(p.m.name||p.m.username||"")}</b><small>${esc(roleName(roleOf(p.m)))} · ${p.d7}/7 days${p.opT?` · ${p.opT}× today`:""}${p.dev?" · "+esc(p.dev):""}</small></span><small class="upt">${esc(p.last?agoTxt(p.last):"never")}</small></div>`}).join(""):`<div><span class="muted">No logins yet</span></div>`}</div></details>`}).join(""):`<p class="muted">No active clinics yet.</p>`}
 $("cn-use").addEventListener("click",()=>{$("use-seg").hidden=false;$("use-sum").innerHTML="";openD($("usedlg"));openUseAll()});
-document.addEventListener("click",e=>{const b=e.target.closest("[data-useg]");if(!b)return;if(b.dataset.useg==="all")openUseAll();else if(canSeeUse())openUse();else openUseAll()});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-useg]");if(!b||!canSeeUse())return;if(b.dataset.useg==="all")openUseAll();else if(canSeeUse())openUse();else openUseAll()});
 /* ===== Preview the app as a staff member (admin only, nothing is saved) ===== */
 let pvReal=null,pvMain=null;
 function startPreview(card){if(myRole()!=="admin"||pvReal)return;const rv=card.querySelector(".ac-r").value,nm=(card.querySelector(".ac-n").value||"").trim()||"this person",perms=[...card.querySelectorAll("[data-perm]:checked")].map(i=>i.dataset.perm);
@@ -7132,7 +7133,7 @@ function supSync(id){const inp=$(id);if(!inp)return;let sel=inp.previousElementS
   sel.innerHTML=`<option value="">— Choose supplier —</option>`+list.map(x=>`<option${x.toLowerCase()===v.toLowerCase()?" selected":""}>${esc(x)}</option>`).join("")+`<option value="+">+ Add other supplier…</option>`;
   if(v){const o=[...sel.options].find(o=>o.value.toLowerCase()===v.toLowerCase());if(o)sel.value=o.value}inp.hidden=true}
 /* updates install themselves: when a newer version is published, the app refreshes on its own at a safe moment */
-const APP_BUILD="ds-v239";let updShown=false,updTarget="",updTimer=null;
+const APP_BUILD="ds-v240";let updShown=false,updTarget="",updTimer=null;
 function updSafe(){if(document.querySelector("dialog[open]"))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(pvReal)return false;if(typeof window.__pend==="number"&&window.__pend)return false;return true}
 /* Updates never interrupt someone using the app: a new version loads when the app is next opened
    (fresh start, or coming back after 30+ minutes away), or straight away if they tap "Update now". */
