@@ -40,6 +40,12 @@ select.dent-pick:focus{outline:none;box-shadow:0 0 0 4px color-mix(in srgb,var(-
 .ft{color:var(--muted);font-size:12.5px;text-align:center;margin-top:16px}.ft a{color:var(--brand2)}
 .load{display:grid;place-items:center;padding:40px;color:var(--muted)}.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:8px 0 0}.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid var(--line);background:var(--surface)}.legend .b::before{background:var(--bg)}
+.askbtn{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:60;width:58px;height:58px;border-radius:50%;border:3px solid #fff;padding:0;background:var(--brand) center/cover no-repeat;color:#fff;font:800 18px system-ui;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+.askp{position:fixed;right:12px;left:12px;bottom:calc(86px + env(safe-area-inset-bottom));max-width:420px;margin-left:auto;z-index:61;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 32px rgba(0,0,0,.25);display:flex;flex-direction:column;max-height:70vh}
+.askp[hidden]{display:none}.askp .hd2{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}.askp .av{width:40px;height:40px;border-radius:50%;background:var(--brand) center/cover no-repeat;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.askp .hd2 div{flex:1}.askp .hd2 small{display:block;color:var(--muted)}.askp .x2{border:0;background:none;font-size:24px;color:var(--ink);cursor:pointer}
+.askp .log{overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}.askp .m{max-width:88%;padding:9px 12px;border-radius:14px;line-height:1.4;white-space:pre-line}.askp .m.me{align-self:flex-end;background:var(--brand);color:#fff}.askp .m.bot{align-self:flex-start;background:var(--soft)}
+.askp .ch{display:flex;gap:6px;overflow-x:auto;padding:4px 14px 14px}.askp .ch button{flex:none;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:7px 12px;font:inherit;font-size:.9rem;cursor:pointer}
 </style>
 </head>
 <body>
@@ -117,6 +123,30 @@ async function book(){const name=$("f-name").value.trim().replace(/\s+/g," "),ph
   }catch(x){b.disabled=false;b.textContent="Book appointment";err("Couldn't book. Check your internet and try again.")}}
 load();
 })();
+
+/* Quick answers for patients (built in, free) */
+const WD=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+function askA(k){const nm=C.name||"the clinic",ph=C.phone||"",fmtT=t=>{const [h,m]=String(t).split(":").map(Number);return (h%12||12)+":"+String(m||0).padStart(2,"0")+(h<12?" AM":" PM")};
+  const days=(C.days||[1,2,3,4,5,6]).slice().sort().map(d=>WD[d]).join(", ");
+  return {time:`We are open ${days}, ${fmtT(C.open||"10:00")} to ${fmtT(C.close||"20:00")}.`,
+   where:C.address?`${nm} is at:\n${C.address}`:`Please call or WhatsApp ${ph} for directions.`,
+   contact:ph?`Call or WhatsApp us on ${ph}.`:"Please use the form above to send a request.",
+   how:"Pick a date, then a time, write your name and mobile number, and tap the button to send your request. We confirm it on WhatsApp.",
+   after:"After you send it, the clinic checks the time and confirms on WhatsApp. If that time isn't free, we'll send you the next suitable time.",
+   change:ph?`To change or cancel, message us on WhatsApp: ${ph}.`:"To change or cancel, send a message to the clinic.",
+   price:ph?`Charges depend on the treatment after the check-up. For a rough idea, message us on WhatsApp: ${ph}.`:"Charges depend on the treatment after the check-up.",
+   pain:ph?`For pain or swelling, book the earliest time, or call ${ph} now. In an emergency, go to the nearest hospital.`:"For pain or swelling, book the earliest time. In an emergency, go to the nearest hospital."}[k]}
+const ASKQ=[["🕐 Timings","time"],["📍 Location","where"],["📝 How to book","how"],["✅ After booking","after"],["🔁 Change or cancel","change"],["💰 Charges","price"],["🦷 Pain / emergency","pain"],["📞 Contact","contact"]];
+function askOpen(){const p=document.getElementById("askp");if(!p.hidden){p.hidden=true;return}p.hidden=false;const lg=document.getElementById("asklog");
+  if(!lg.children.length)askMsg("bot",`Salam! I can answer quick questions about ${C.name||"the clinic"}. Tap one:`)}
+function askMsg(w,t){const el=document.createElement("div");el.className="m "+w;el.textContent=t;const lg=document.getElementById("asklog");lg.appendChild(el);lg.scrollTop=1e6}
+function askMount(){if(!C||typeof code==="undefined"||code!=="alawan"||document.getElementById("askbtn"))return;const av=C.avatar||"icons/helper.jpg",ini="",nm=C.owner||"Dr Faizan";
+  document.body.insertAdjacentHTML("beforeend",`<button type="button" class="askbtn" id="askbtn" aria-label="Quick questions" style="${av?`background-image:url('${av}')`:""}">${ini}</button>
+<div class="askp" id="askp" hidden role="dialog" aria-label="Quick questions"><div class="hd2"><span class="av" style="${av?`background-image:url('${av}')`:""}">${ini}</span><div><b>Quick questions</b><small>${String(C.name||"").replace(/[&<>"]/g,"")}</small></div><button type="button" class="x2" aria-label="Close" id="askx">×</button></div>
+<div class="log" id="asklog" aria-live="polite"></div><div class="ch">${ASKQ.map(([l,k])=>`<button type="button" data-k="${k}">${l}</button>`).join("")}</div></div>`);
+  document.getElementById("askbtn").onclick=askOpen;document.getElementById("askx").onclick=()=>{document.getElementById("askp").hidden=true};
+  document.getElementById("askp").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;askMsg("me",b.textContent.replace(/^\S+\s/,""));setTimeout(()=>askMsg("bot",askA(b.dataset.k)),200)})}
+setInterval(askMount,800);
 </script>
 </body>
 </html>
