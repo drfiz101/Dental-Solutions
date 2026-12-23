@@ -4970,12 +4970,18 @@ function planBillGap(pl){const c=planCalc(pl),ids=[...new Set(pl.items.map(i=>i.
    Runs whenever a plan discount is saved and before a plan payment is spread over the bills. Returns how many bills changed. */
 /* Al Awan only for now; switch on for every clinic later */
 const planSyncOn=()=>true;
-function planSyncBills(pid,pl){if(!planSyncOn())return 0;const ids=[...new Set(pl.items.map(i=>i.billId).filter(id=>id&&B[id]))];let n=0;
-  for(const id of ids){const b=B[id],linked=pl.items.filter(i=>i.billId===id);if(!b.items||b.items.length!==linked.length)continue;
+function planSyncBills(pid,pl){if(!planSyncOn())return 0;let plFix=null;const ids=[...new Set(pl.items.map(i=>i.billId).filter(id=>id&&B[id]))];let n=0;
+  for(const id of ids){const b=B[id];let linked=pl.items.filter(i=>i.billId===id);if(!b.items||!b.items.length)continue;
+    const qn=a=>a.reduce((s,i)=>s+(+i.qty||1),0);if(b.items.length!==linked.length||qn(b.items)!==qn(linked)){/* one bill line can hold several plan items (e.g. "Implant · 26, 36, 37 × 3"): match them by name and teeth, and only when the amounts agree */
+      const sub0=b.items.reduce((s,i)=>s+(+i.qty||1)*(+i.price||0),0),nm=x=>String(x||"").trim().toLowerCase(),th=x=>String(x||"").split(/[^0-9]+/).filter(Boolean);
+      const cand=pl.items.filter(i=>i.billId===id||(!(i.billId&&B[i.billId])&&b.items.some(l=>nm(l.desc)===nm(i.tr)&&(!i.tooth||th(i.tooth).every(t=>th(l.tooth).includes(t))))));
+      if(!cand.length||Math.abs(cand.reduce((s,i)=>s+itAmt(i),0)-sub0)>=1||!b.items.every(l=>cand.some(i=>nm(i.tr)===nm(l.desc))))continue;
+      const add=cand.filter(i=>i.billId!==id);if(add.length){const pp=P[pid],l2=plFix||planOf(pp),ids2=new Set(add.map(i=>i.id));plFix={...l2,items:l2.items.map(i=>ids2.has(i.id)?{...i,billId:id,billNo:b.no||""}:i),updatedAt:new Date().toISOString()};cset("patients",pid,{...pp,plan:plFix});pl=plFix;cand.forEach(i=>{if(ids2.has(i.id)){i=Object.assign(i,{})}})}
+      linked=cand}
     const sub=(b.items||[]).reduce((s,i)=>s+(+i.qty||1)*(+i.price||0),0),target=linked.reduce((s,i)=>s+itemNet(pl,i),0),paidB=billCalc(b).paid,nd=Math.max(0,Math.min(sub-paidB,Math.round(sub-target)));
     if(Math.abs((+b.discount||0)-nd)<1)continue;cset("bills",id,{...b,discount:nd});n++}
   /* whatever still doesn't match (bills with extra items, older rounding) is settled on the newest plan bill that still has money due */
-  const pl2=planOf(P[pid])||pl,g=planBillGap(pl2),mixed=FIX246()&&g.ids.some(id=>B[id]&&(B[id].items||[]).length!==pl2.items.filter(i=>i.billId===id).length);if(!mixed&&Math.abs(g.diff)>=1){const last=g.ids.map(id=>[id,B[id]]).filter(([,b])=>billCalc(b).bal>0||g.diff<0).sort((x,y)=>String(y[1].createdAt||y[1].date||"").localeCompare(String(x[1].createdAt||x[1].date||"")))[0];
+  const pl2=plFix||planOf(P[pid])||pl,g=planBillGap(pl2),mixed=FIX246()&&g.ids.some(id=>B[id]&&(B[id].items||[]).length!==pl2.items.filter(i=>i.billId===id).length);if(!mixed&&Math.abs(g.diff)>=1){const last=g.ids.map(id=>[id,B[id]]).filter(([,b])=>billCalc(b).bal>0||g.diff<0).sort((x,y)=>String(y[1].createdAt||y[1].date||"").localeCompare(String(x[1].createdAt||x[1].date||"")))[0];
     if(last){const [bid,b]=last,t=billCalc(b),nd=Math.max(0,Math.min(t.sub,Math.round((+b.discount||0)+Math.min(g.diff,t.bal))));if(Math.abs(nd-(+b.discount||0))>=1){cset("bills",bid,{...b,discount:nd});n++}}}
   return n}
 /* keep the plan's bills in step whenever a patient with a plan is opened (once per patient per session) */
@@ -7326,7 +7332,7 @@ function supSync(id){const inp=$(id);if(!inp)return;let sel=inp.previousElementS
   sel.innerHTML=`<option value="">— Choose supplier —</option>`+list.map(x=>`<option${x.toLowerCase()===v.toLowerCase()?" selected":""}>${esc(x)}</option>`).join("")+`<option value="+">+ Add other supplier…</option>`;
   if(v){const o=[...sel.options].find(o=>o.value.toLowerCase()===v.toLowerCase());if(o)sel.value=o.value}inp.hidden=true}
 /* updates install themselves: when a newer version is published, the app refreshes on its own at a safe moment */
-const APP_BUILD="ds-v250";let updShown=false,updTarget="",updTimer=null;
+const APP_BUILD="ds-v251";let updShown=false,updTarget="",updTimer=null;
 function updSafe(){if(document.querySelector("dialog[open]"))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(pvReal)return false;if(typeof window.__pend==="number"&&window.__pend)return false;return true}
 /* Updates never interrupt someone using the app: a new version loads when the app is next opened
    (fresh start, or coming back after 30+ minutes away), or straight away if they tap "Update now". */
