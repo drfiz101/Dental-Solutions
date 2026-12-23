@@ -5220,7 +5220,7 @@ function openPgRc(key){const pid=selPat,p=P[pid],g=pgGroups(pid).find(x=>x.key==
   <h3 class="h3s">Applied to</h3>${g.parts.map(x=>`<div class="kv"><span>${esc(x.no)}<small style="display:block">${esc(((B[x.id]||{}).items||[]).map(i=>i.desc).join(", ").slice(0,60))}</small></span><b>${rs(x.amount)}</b></div>`).join("")}
   <div class="actions" style="margin-top:14px"><button type="button" class="btn" data-pgpdf="${esc(key)}">📄 Receipt PDF</button>${waNum(p.phone)?`<button type="button" class="wa sm" data-pgsend="${esc(key)}">${WA_IC}<span>Send receipt</span></button>`:""}</div></div>`;openD($("rcvdlg"))}
 function planPaid(pl){const ids=[...new Set(pl.items.filter(i=>i.billId&&B[i.billId]).map(i=>i.billId))];return ids.reduce((a,id)=>a+billCalc(B[id]).paid,0)}
-function planCard(p){const tp=planOf(p);if(!tp.items.length)return "";try{planSyncAuto(selPat)}catch(e){}const c=planCalc(tp),pct=c.total?Math.round(c.done/c.total*100):0,unb=tp.items.filter(i=>i.done&&!i.billNo).length;
+function planCard(p){const tp=planOf(p);if(!tp.items.length)return "";try{planSyncAuto(selPat)}catch(e){}const c=planCalc(tp),pct=c.total?Math.round(c.done/c.total*100):0,unb=tp.items.filter(i=>i.done&&!(i.billId&&B[i.billId])).length;
   return `<div class="card tpcard tpactive" style="margin-top:12px"><div class="dh"><div><h3>Treatment plan</h3><p class="muted small" style="margin:2px 0 0">${c.nDone} of ${c.n} done</p></div><button class="btn small" data-tpadd2>+ Add</button></div>
   <div class="tpprog"><div class="bar"><i style="width:${pct}%"></i></div></div>
   ${canShares()?(()=>{const d=tp.dentist||"",own=d&&shOwner(d);return `<div class="tpsh"><b>🔒 Dentist share</b><label>Treated by <select data-tpsh="dentist"><option value="">Not set</option>${[...new Set([...dentists().map(x=>x.name),d].filter(Boolean))].map(n=>`<option${n===d?" selected":""}>${esc(n)}</option>`).join("")}</select></label>${d&&!own?`<label>Share <input type="number" min="0" max="100" inputmode="numeric" data-tpsh="sharePct" value="${tp.sharePct??""}" placeholder="${shRate(d)}">%</label><small class="muted">${tp.sharePct!==undefined&&tp.sharePct!==""?"Used for every bill from this plan":"Empty = normal "+shRate(d)+"%"}</small>`:own?`<small class="muted">Owner · all to clinic</small>`:""}</div>`})():""}
@@ -5264,7 +5264,7 @@ function undoAccept(){const p=P[selPat],pr=propOf(p),tp=planOf(p);if(pr.status!=
   cset("patients",selPat,{...p,plan:{...tp,items:tp.items.filter(i=>!free.some(f=>f.id===i.id)),phaseDisc:pd,updatedAt:new Date().toISOString()},proposal:np});propOpen=true;
   toast("Acceptance undone. Choose another option or make a new one.")}
 let bPlanIds=null;
-function billFromPlan(){const p=P[selPat],pl=planOf(p),c=planCalc(pl),its=pl.items.filter(i=>i.done&&!i.billNo);if(!its.length)return;
+function billFromPlan(){const p=P[selPat],pl=planOf(p),c=planCalc(pl),its=pl.items.filter(i=>i.done&&!(i.billId&&B[i.billId]));if(!its.length)return;
   let disc=0;for(const g of c.phases){if(!g.disc||!g.sub)continue;const s=its.filter(i=>(+i.phase||2)===g.ph).reduce((a,i)=>a+itAmt(i),0);disc+=g.disc*s/g.sub}
   openBill(null,{patientId:selPat,items:its.map(i=>({desc:i.tr,tooth:i.tooth||"",qty:+i.qty||1,price:+i.price||0})),discount:Math.round(disc)});bPlanIds={pid:selPat,ids:its.map(i=>i.id)}}
 /* proposal document */
@@ -7546,7 +7546,7 @@ function supSync(id){const inp=$(id);if(!inp)return;let sel=inp.previousElementS
   sel.innerHTML=`<option value="">— Choose supplier —</option>`+list.map(x=>`<option${x.toLowerCase()===v.toLowerCase()?" selected":""}>${esc(x)}</option>`).join("")+`<option value="+">+ Add other supplier…</option>`;
   if(v){const o=[...sel.options].find(o=>o.value.toLowerCase()===v.toLowerCase());if(o)sel.value=o.value}inp.hidden=true}
 /* updates install themselves: when a newer version is published, the app refreshes on its own at a safe moment */
-const APP_BUILD="ds-v261";let updShown=false,updTarget="",updTimer=null;
+const APP_BUILD="ds-v262";let updShown=false,updTarget="",updTimer=null;
 function updSafe(){if(document.querySelector("dialog[open]"))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(pvReal)return false;if(typeof window.__pend==="number"&&window.__pend)return false;return true}
 /* Updates never interrupt someone using the app: a new version loads when the app is next opened
    (fresh start, or coming back after 30+ minutes away), or straight away if they tap "Update now". */
