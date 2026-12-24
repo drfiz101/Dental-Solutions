@@ -206,6 +206,7 @@ body.hf-lab [data-main="lab"],body.hf-inventory [data-main="inventory"],body.hf-
 .cflad{border:1px solid var(--line);border-radius:14px;padding:4px 12px;margin:10px 0}.cfl{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:.95rem}.cfl:first-child{border-top:0}.cfl.dc b{color:#b3261e}.cfl.tt{font-weight:700}.cfl.pd b{color:#1c7c3c}.cfl.st{border-top:2px solid var(--ink,#222)}.cfl.st b{color:#9a5500;font-size:1.1rem}
 .cfday{border-top:1px solid var(--line);padding-top:6px;margin-top:4px}.cfday .cfr{border-top:0;padding:4px 0}.cfdd{margin:2px 0;font-size:.75rem;font-weight:800;color:var(--muted)}
 .bgrp{border-bottom:1px solid var(--line)}.bgrp>.brow{border-bottom:0}.bgtog{margin:-6px 0 8px 16px;font-size:.82rem}.brow.bsub{padding-left:28px;background:var(--surface-2,#f6f4f9);min-height:0}
+.rbp{display:grid;grid-template-columns:1fr 90px 1fr 26px;gap:6px;align-items:center;margin-bottom:6px}.rbp input,.rbp select{height:38px;border-radius:9px;border:1px solid var(--line);padding:0 6px;font:inherit;min-width:0;width:100%}.rbp input[data-rbf$="|bank"]{grid-column:1/4}
 </style>
 <style>
 /* Layout: clinic header + status filters, horizontally scrolling category tabs, one dense stock table that becomes cards on phones */
@@ -3385,7 +3386,7 @@ function renderPatDetail(id){setTimeout(loadXThumbs,0);
     </div>
     <div data-sec="treat">${FIX246()?(planCard(p)||planEmptyCard(p))+propMore(p):propCard(p)+planCard(p)}</div><div data-sec="xray">${xrCard(p)}${rxCard(p)}</div></div>
     <div class="side">
-      <div class="card" data-sec="treat"><div class="dh"><h3>Account</h3><span style="display:flex;gap:6px;flex-wrap:wrap">${cfOK()?`<button class="btn small" data-pcase="${esc(id)}">📁 Case file</button>`:""}<button class="btn small" data-pstmt>Statement PDF</button></span></div><div class="kv"><span>Total paid</span><b>${rs(paid)}</b></div>${(()=>{const pl=planOf(p),u=pl.items.length?planBillGap(pl).unb:0;
+      <div class="card" data-sec="treat"><div class="dh"><h3>Account</h3><span style="display:flex;gap:6px;flex-wrap:wrap">${rbOK()?`<button class="btn small" data-rbopen="${esc(id)}">🛠 Rebuild bills</button>`:""}${cfOK()?`<button class="btn small" data-pcase="${esc(id)}">📁 Case file</button>`:""}<button class="btn small" data-pstmt>Statement PDF</button></span></div><div class="kv"><span>Total paid</span><b>${rs(paid)}</b></div>${(()=>{const pl=planOf(p),u=pl.items.length?planBillGap(pl).unb:0;
         if(pl.items.length){const pIds=new Set(pl.items.map(i=>i.billId).filter(Boolean)),g2=planBillGap2(pl),othB=Object.entries(B).filter(([bid,b])=>b.patientId===id&&!pIds.has(bid)).reduce((a,[,b])=>a+billCalc(b).bal,0),othL=Object.entries(g2.extra||{}).reduce((a,[bid,x])=>a+Math.min(x,B[bid]?billCalc(B[bid]).bal:0),0),oth=othB+othL,onPlan=bal-oth;
           return `<div class="kv"><span>Treatment plan bills due</span><b>${rs(onPlan)}</b></div>${u>0?`<div class="kv"><span>Treatment plan · not billed yet</span><b>${rs(u)}</b></div>`:""}${oth>0?`<div class="kv"><span>Other treatments (not in the plan) due</span><b>${rs(oth)}</b></div>`:""}<div class="kv"><span><b>Total still to pay</b></span><b class="due">${rs(bal+u)}</b></div>`}
         return u>0?`<div class="kv"><span>Due on bills</span><b>${rs(bal)}</b></div><div class="kv"><span>Treatment plan · not billed yet</span><b>${rs(u)}</b></div><div class="kv"><span><b>Total still to pay</b></span><b class="due">${rs(bal+u)}</b></div>`:`<div class="kv"><span>Balance due</span><b class="${bal>0?"due":""}">${rs(bal)}</b></div>`})()}${bal>0&&!planOf(p).items.length&&can("bill_edit")?`<button type="button" class="btn primary onepaybtn" data-onepay="${esc(id)}">💵 Take payment · ${rs(bal)}</button>`:""}${bal>0&&waNum(p.phone)?`<a class="wa sm" style="margin-top:8px" href="${esc(waHref(p.phone,fillT(S().templates.due,{...billVars({patientName:p.name}),balance:rs(bal)})))}" target="_blank" rel="noopener">${WA_IC}<span>Send balance reminder</span></a>`:""}${waNum(p.phone)?`<a class="wa sm" style="margin-top:8px" href="${esc(waHref(p.phone,fillT(S().templates.recall,billVars({patientName:p.name}))))}" target="_blank" rel="noopener">${WA_IC}<span>Send recall (check-up due)</span></a>`:""}</div>
@@ -5010,14 +5011,14 @@ function planBillGap(pl){const c=planCalc(pl),ids=[...new Set(pl.items.map(i=>i.
 /* Al Awan only for now; switch on for every clinic later */
 const planSyncOn=()=>true;
 /* Clean bills: every plan bill shows actual prices; the plan's whole discount sits once on the newest unpaid plan bill(s). Paid bills are never changed. */
-const CLEANB=()=>(CLINIC||"alawan")==="alawan";
+const CLEANB=()=>false;
 function planSyncClean(pid,pl){const c=planCalc(pl),gross=pl.items.reduce((a,i)=>a+itAmt(i),0),D=Math.max(0,Math.round(gross-c.total)),ids=[...new Set(pl.items.map(i=>i.billId).filter(id=>id&&B[id]))];let n=0;
   const bs=ids.map(id=>[id,B[id]]),locked=bs.filter(([,b])=>billCalc(b).bal<=0),open=bs.filter(([,b])=>billCalc(b).bal>0).sort((x,y)=>String(y[1].date||"").localeCompare(String(x[1].date||""))||String(y[1].createdAt||"").localeCompare(String(x[1].createdAt||"")));
   let need=Math.max(0,D-locked.reduce((a,[,b])=>a+(+b.discount||0),0));
   for(const [id,b] of open){const sub=(b.items||[]).reduce((a,i)=>a+(+i.qty||1)*(+i.price||0),0),paid=billCalc(b).paid,cap=Math.max(0,sub-paid),d=Math.min(need,cap);need-=d;if(Math.abs((+b.discount||0)-d)>=1){cset("bills",id,{...b,discount:Math.round(d)});n++}}
   return n}
 function planSyncBills(pid,pl){if(!planSyncOn())return 0;let plFix=null;const ids=[...new Set(pl.items.map(i=>i.billId).filter(id=>id&&B[id]))];let n=0;
-  for(const id of ids){const b=B[id];let linked=pl.items.filter(i=>i.billId===id);if(!b.items||!b.items.length)continue;
+  for(const id of ids){const b=B[id];let linked=pl.items.filter(i=>i.billId===id);if(!b.items||!b.items.length||b.fixRb)continue;
     const qn=a=>a.reduce((s,i)=>s+(+i.qty||1),0);if(b.items.length!==linked.length||qn(b.items)!==qn(linked)){/* one bill line can hold several plan items (e.g. "Implant · 26, 36, 37 × 3"): match them by name and teeth, and only when the amounts agree */
       const sub0=b.items.reduce((s,i)=>s+(+i.qty||1)*(+i.price||0),0),nm=x=>String(x||"").trim().toLowerCase(),th=x=>String(x||"").split(/[^0-9]+/).filter(Boolean);
       const cand=pl.items.filter(i=>i.billId===id||(!(i.billId&&B[i.billId])&&b.items.some(l=>nm(l.desc)===nm(i.tr)&&(!i.tooth||th(i.tooth).every(t=>th(l.tooth).includes(t))))));
@@ -5051,13 +5052,6 @@ function planAlloc(pid,amt){const p=P[pid],pl=planOf(p);let rem=amt;const out=[]
   for(const it of order){if(rem<=0)break;let left;if(it.billId&&B[it.billId]){if(seenB.has(it.billId))continue;seenB.add(it.billId);left=billCalc(B[it.billId]).bal}else left=itemNet(pl,it);
     if(!(left>0))continue;const take=Math.min(rem,left);out.push({it,take,left,billed:!!(it.billId&&B[it.billId])});rem-=take}
   return {out,rem}}
-/* one-off fix asked for by Dr Faizan (23 Dec 2026): Sadia (Miagul) paid Rs 6,000 today for INV-2612-027, but it wasn't recorded */
-setInterval(()=>{try{if((CLINIC||"")!=="alawan"||!SET_LOADED||!can("bill_edit"))return;const e=Object.entries(B).find(([,b])=>b.no==="INV-2612-027"&&/^sadia/i.test(b.patientName||""));if(!e)return;const [id,b]=e,c=billCalc(b);
-  if((b.payments||[]).length||c.total!==6000||c.bal!==6000||b.fix1223)return;cset("bills",id,{...b,fix1223:true,payments:[{date:"2026-12-23",amount:6000,method:"Cash",note:"Recorded later (paid 23 Dec)",...me}]})}catch(x){}},5000);
-/* one-off asked for by Dr Faizan (24 Dec 2026): Zikria (Uzair)'s bills must match the treatment plan (Rs 197,000 still to pay) */
-setInterval(()=>{try{if((CLINIC||"")!=="alawan"||!SET_LOADED||!can("bill_edit"))return;const e=Object.entries(P).find(([,p])=>/^zikria\s*\(uzair\)/i.test(String(p.name||"").trim()));if(!e)return;const [pid,p]=e,pl=planOf(p);if(!pl.items.length)return;
-  const mine=Object.entries(B).filter(([,b])=>b.patientId===pid);if(mine.some(([,b])=>b.fix1224))return;const g=planBillGap(pl);if(g.diff<1)return;let left=g.diff;
-  for(const [bid,b] of g.ids.map(id=>[id,B[id]]).filter(([,b])=>billCalc(b).bal>0).sort((x,y)=>String(y[1].date||"").localeCompare(String(x[1].date||"")))){if(left<1)break;const add=Math.min(left,billCalc(b).bal);cset("bills",bid,{...b,discount:Math.round((+b.discount||0)+add),fix1224:true});left-=add}}catch(x){}},6000);
 /* ONE way to take payment: every button opens this */
 function payPatient(pid,billId){const p=P[pid];if(!p){toast("Patient not found");return}if(!can("bill_edit")){toast("You don't have permission to take payments");return}
   const pl=planOf(p),inPlan=id=>pl.items.some(i=>i.billId===id),c=pl.items.length?planCalc(pl):null,pend=c?Math.max(0,c.total-Math.min(c.total,planPaid(pl))):0;
@@ -5220,7 +5214,7 @@ function openPgRc(key){const pid=selPat,p=P[pid],g=pgGroups(pid).find(x=>x.key==
   <h3 class="h3s">Applied to</h3>${g.parts.map(x=>`<div class="kv"><span>${esc(x.no)}<small style="display:block">${esc(((B[x.id]||{}).items||[]).map(i=>i.desc).join(", ").slice(0,60))}</small></span><b>${rs(x.amount)}</b></div>`).join("")}
   <div class="actions" style="margin-top:14px"><button type="button" class="btn" data-pgpdf="${esc(key)}">📄 Receipt PDF</button>${waNum(p.phone)?`<button type="button" class="wa sm" data-pgsend="${esc(key)}">${WA_IC}<span>Send receipt</span></button>`:""}</div></div>`;openD($("rcvdlg"))}
 function planPaid(pl){const ids=[...new Set(pl.items.filter(i=>i.billId&&B[i.billId]).map(i=>i.billId))];return ids.reduce((a,id)=>a+billCalc(B[id]).paid,0)}
-function planCard(p){const tp=planOf(p);if(!tp.items.length)return "";try{planSyncAuto(selPat)}catch(e){}const c=planCalc(tp),pct=c.total?Math.round(c.done/c.total*100):0,unb=tp.items.filter(i=>i.done&&!(i.billId&&B[i.billId])).length;
+function planCard(p){const tp=planOf(p);if(!tp.items.length)return "";try{planSyncAuto(selPat)}catch(e){}const c=planCalc(tp),pct=c.total?Math.round(c.done/c.total*100):0,unb=tp.items.filter(i=>planUnbilled(i,selPat)).length;
   return `<div class="card tpcard tpactive" style="margin-top:12px"><div class="dh"><div><h3>Treatment plan</h3><p class="muted small" style="margin:2px 0 0">${c.nDone} of ${c.n} done</p></div><button class="btn small" data-tpadd2>+ Add</button></div>
   <div class="tpprog"><div class="bar"><i style="width:${pct}%"></i></div></div>
   ${canShares()?(()=>{const d=tp.dentist||"",own=d&&shOwner(d);return `<div class="tpsh"><b>🔒 Dentist share</b><label>Treated by <select data-tpsh="dentist"><option value="">Not set</option>${[...new Set([...dentists().map(x=>x.name),d].filter(Boolean))].map(n=>`<option${n===d?" selected":""}>${esc(n)}</option>`).join("")}</select></label>${d&&!own?`<label>Share <input type="number" min="0" max="100" inputmode="numeric" data-tpsh="sharePct" value="${tp.sharePct??""}" placeholder="${shRate(d)}">%</label><small class="muted">${tp.sharePct!==undefined&&tp.sharePct!==""?"Used for every bill from this plan":"Empty = normal "+shRate(d)+"%"}</small>`:own?`<small class="muted">Owner · all to clinic</small>`:""}</div>`})():""}
@@ -5264,7 +5258,8 @@ function undoAccept(){const p=P[selPat],pr=propOf(p),tp=planOf(p);if(pr.status!=
   cset("patients",selPat,{...p,plan:{...tp,items:tp.items.filter(i=>!free.some(f=>f.id===i.id)),phaseDisc:pd,updatedAt:new Date().toISOString()},proposal:np});propOpen=true;
   toast("Acceptance undone. Choose another option or make a new one.")}
 let bPlanIds=null;
-function billFromPlan(){const p=P[selPat],pl=planOf(p),c=planCalc(pl),its=pl.items.filter(i=>i.done&&!(i.billId&&B[i.billId]));if(!its.length)return;
+function planUnbilled(i,pid){if(!i.done)return false;if(i.billId&&B[i.billId])return false;if(i.billNo&&Object.values(B).some(b=>b.patientId===pid&&b.no===i.billNo))return false;return true}
+function billFromPlan(){const p=P[selPat],pl=planOf(p),c=planCalc(pl),its=pl.items.filter(i=>planUnbilled(i,selPat));if(!its.length)return;
   let disc=0;for(const g of c.phases){if(!g.disc||!g.sub)continue;const s=its.filter(i=>(+i.phase||2)===g.ph).reduce((a,i)=>a+itAmt(i),0);disc+=g.disc*s/g.sub}
   openBill(null,{patientId:selPat,items:its.map(i=>({desc:i.tr,tooth:i.tooth||"",qty:+i.qty||1,price:+i.price||0})),discount:Math.round(disc)});bPlanIds={pid:selPat,ids:its.map(i=>i.id)}}
 /* proposal document */
@@ -5769,6 +5764,48 @@ document.addEventListener("click",e=>{const t=e.target;if(t.closest("[data-cfope
   if(t.closest("[data-cfall]")){const L=cfList(cfMon);cfPrint(L.map(([id],i)=>`<div class="cfdoc${i<L.length-1?" cfpb":""}">${cfFileHTML(id,"month",cfMon,1)}</div>`).join(""),"Case files "+cfMonName(cfMon));return}
   if(t.closest("[data-cfcsv]")){cfCSV(cfMon);return}});
 document.addEventListener("change",e=>{if(e.target.id==="cf-mon"){cfMon=e.target.value;cfRender()}});
+
+/* ===== Rebuild bills (admin, Al Awan): re-make a patient's plan bills by date and re-enter their payments. Preview first; nothing changes until Apply. ===== */
+const rbOK=()=>(CLINIC||"")==="alawan"&&cfOK();
+let rbPid=null,rbPays=[],rbAsg={};
+const rbDates=()=>[...new Set(rbPays.filter(x=>x.date&&+x.amount>0).map(x=>x.date))].sort();
+function rbDefault(it,ds){const d=it.doneOn||"9999";for(const x of ds)if(d<=x)return x;return ds[ds.length-1]}
+function rbBuild(){const pid=rbPid,p=P[pid],pl=planOf(p),done=pl.items.filter(i=>i.done),ds=rbDates(),pays=rbPays.filter(x=>x.date&&+x.amount>0).sort((a,b)=>a.date.localeCompare(b.date));
+  const bills=ds.map(d=>({date:d,its:done.filter(i=>{const a=rbAsg[i.id];return (a&&ds.includes(a)?a:rbDefault(i,ds))===d})})).filter(b=>b.its.length);
+  const doneNet=done.reduce((a,i)=>a+itemNet(pl,i),0);let acc=0;
+  bills.forEach((b,k)=>{b.sub=b.its.reduce((a,i)=>a+itAmt(i),0);b.net=k<bills.length-1?b.sub:Math.round(doneNet)-acc;acc+=b.net;b.disc=Math.max(0,b.sub-b.net);b.pays=[]});
+  for(const x of pays){let rem=+x.amount;const pg=nid("pg"),parts=[];for(const b of bills){if(rem<=0)break;const due=b.net-b.pays.reduce((a,y)=>a+y.amount,0);if(due<=0)continue;const t=Math.min(rem,due);parts.push([b,t]);rem-=t}
+    if(rem>0&&bills.length)parts.push([bills[bills.length-1],rem]);const split=parts.length>1;for(const [b,t] of parts)b.pays.push({date:x.date,amount:t,method:x.method||"Cash",...(x.method==="Bank transfer"&&x.bank?{bank:x.bank}:{}),...(split?{pg,pgAmt:+x.amount}:{}),note:"Re-entered",...me})}
+  const old=Object.entries(B).filter(([,b])=>b.patientId===pid).sort((a,b)=>String(a[1].date).localeCompare(String(b[1].date)));
+  return {p,pl,bills,old,ds,pays,total:bills.reduce((a,b)=>a+b.net,0),paid:pays.reduce((a,x)=>a+(+x.amount),0),undone:pl.items.filter(i=>!i.done)}}
+function rbOpen(pid){rbPid=pid;rbAsg={};const old=Object.values(B).filter(b=>b.patientId===pid);const pm={};for(const b of old)for(const x of b.payments||[]){const k=(x.pg||x.date+"|"+x.method+"|"+Math.random());(pm[k]=pm[k]||{date:x.date,amount:0,method:x.method||"Cash",bank:x.bank||""}).amount+=x.pg?0:+x.amount||0;if(x.pg)pm[k].amount=+x.pgAmt||pm[k].amount+(+x.amount||0)}
+  rbPays=Object.values(pm).sort((a,b)=>String(a.date).localeCompare(String(b.date)));if(!rbPays.length)rbPays=[{date:ymd(new Date()),amount:"",method:"Cash",bank:""}];
+  let d=$("rbdlg");if(!d){d=document.createElement("dialog");d.id="rbdlg";d.className="cfdlg";document.body.appendChild(d)}rbRender();openD(d)}
+function rbRender(){const d=$("rbdlg"),R=rbBuild(),row=(l,r,s)=>`<div class="cfr"><span>${l}${s?`<small>${s}</small>`:""}</span><b>${r}</b></div>`,sc=d.querySelector(".cfbody")?d.querySelector(".cfbody").scrollTop:0;
+  d.innerHTML=`<div class="dlg"><div class="dh"><h2>🛠 Rebuild bills · preview</h2><button type="button" class="x" data-close aria-label="Close">×</button></div><div class="cfbody cfdocv">
+  <p class="muted small" style="margin:0 0 8px">${esc(R.p.name||"")} · type the payments you really received. One bill is made for each payment date with the treatments done by then. Nothing changes until you tap <b>Apply</b>.</p>
+  <div class="cfsec"><h4>💵 Payments received (these replace all old payments)</h4>${rbPays.map((x,k)=>`<div class="rbp"><input type="date" value="${esc(x.date||"")}" data-rbf="${k}|date" aria-label="Date"><input type="number" min="0" inputmode="numeric" placeholder="Rs" value="${esc(String(x.amount??""))}" data-rbf="${k}|amount" aria-label="Amount"><select data-rbf="${k}|method" aria-label="Method">${PAY_M.map(m=>`<option${m===x.method?" selected":""}>${esc(m)}</option>`).join("")}</select>${x.method==="Bank transfer"?`<input placeholder="Bank" value="${esc(x.bank||"")}" data-rbf="${k}|bank" aria-label="Bank">`:""}<button type="button" class="matx" data-rbdel="${k}" aria-label="Remove">×</button></div>`).join("")}
+  <button type="button" class="linkbtn" data-rbadd>+ Add payment</button>${row("<b>Total paid</b>",rs(R.paid))}</div>
+  ${R.bills.map(b=>{const pd=b.pays.reduce((a,x)=>a+x.amount,0);return `<div class="cfsec"><h4>🧾 New bill · ${esc(fmtDate(b.date))}</h4>${b.its.map(i=>`<div class="cfr"><span>${esc(i.tr)}${i.tooth?" · "+esc(i.tooth):""}<small>Done ${esc(fmtDate(i.doneOn||""))} · move to <select data-rbmv="${esc(i.id)}" aria-label="Bill date">${R.ds.map(x=>`<option value="${x}"${x===b.date?" selected":""}>${esc(fmtDate(x))}</option>`).join("")}</select></small></span><b>${rs(itAmt(i))}</b></div>`).join("")}
+    ${b.disc?row("Discount given","− "+rs(b.disc)):""}${row("<b>Bill total</b>",rs(b.net))}${row("Paid",rs(pd),b.pays.map(x=>fmtDate(x.date)+" "+rs(x.amount)).join(" · "))}${row("<b>Left</b>",`<span class="w">${rs(Math.max(0,b.net-pd))}</span>`)}</div>`}).join("")||"<p class='muted'>Add at least one payment date.</p>"}
+  ${R.undone.length?`<div class="cfsec"><h4>Not done yet (no bill)</h4>${R.undone.map(i=>row(esc(i.tr),rs(itAmt(i)))).join("")}</div>`:""}
+  <div class="cflad"><div class="cfl"><span>All bills</span><b>${rs(R.total)}</b></div><div class="cfl pd"><span>Paid</span><b>− ${rs(R.paid)}</b></div><div class="cfl st"><span>Still to pay</span><b>${rs(Math.max(0,R.total-R.paid))}</b></div></div>
+  <p class="muted small">The whole plan discount goes on the last bill. A treatment moved to a bill dated before it was done gets that bill's date as its done date.</p>
+  <div class="cfsec"><h4>Old bills that will be removed (a copy is kept)</h4>${R.old.map(([,b])=>{const c=billCalc(b);return row(esc(b.no||"Bill")+" · "+fmtDate(b.date),rs(c.total),"paid "+rs(c.paid))}).join("")||"<p class='muted small'>None</p>"}</div>
+  <div class="cfacts"><button type="button" class="btn primary" data-rbapply ${R.bills.length?"":"disabled"}>Apply · make these bills and payments</button><button type="button" class="btn" data-close>Cancel</button></div></div></div>`;
+  const nb=d.querySelector(".cfbody");if(nb)nb.scrollTop=sc}
+async function rbApply(){const pid=rbPid,R=rbBuild();if(!R.bills.length)return;if(!confirm(`Replace ${R.old.length} old bills and all payments for ${R.p.name} with ${R.bills.length} new bills and ${R.pays.length} payments?\n\nStill to pay after: ${rs(Math.max(0,R.total-R.paid))}`))return;
+  const backup=R.old.map(([id,b])=>({id,...b})),now=new Date().toISOString(),idMap={};undoBusy=true;
+  try{for(const [id] of R.old)await cdel("bills",id,{sys:true});
+    for(const b of R.bills){const id=nid("b"),no=nextBillNo(b.date);idMap[b.date]=[id,no];cset("bills",id,{no,patientId:pid,patientName:R.p.name||"",phone:R.p.phone||"",date:b.date,dentist:R.pl.dentist||"",items:b.its.map(i=>({desc:i.tr,tooth:i.tooth||"",qty:+i.qty||1,price:+i.price||0})),discount:b.disc,payments:b.pays,fixRb:true,note:"Treatment plan",createdAt:now})}
+    const p=P[pid],pl=planOf(p),where={};for(const b of R.bills)for(const i of b.its)where[i.id]=b.date;
+    const its=pl.items.map(i=>{if(!i.done||!where[i.id])return {...i,billId:"",billNo:""};const m=idMap[where[i.id]],o={...i,billId:m[0],billNo:m[1]};if(!i.doneOn||where[i.id]<i.doneOn)o.doneOn=where[i.id];return o});
+    cset("patients",pid,{...p,plan:{...pl,items:its,updatedAt:now},billBackups:[...((p.billBackups)||[]),{at:now,bills:backup}]});toast("Done · new bills and payments saved");$("rbdlg").close();render()}finally{undoBusy=false}}
+document.addEventListener("click",e=>{const t=e.target;const o=t.closest("[data-rbopen]");if(o){if(!rbOK())return;rbOpen(o.dataset.rbopen);return}if(!t.closest("#rbdlg"))return;
+  if(t.closest("[data-rbapply]")){rbApply();return}if(t.closest("[data-rbadd]")){rbPays.push({date:"",amount:"",method:"Cash",bank:""});rbRender();return}
+  const dl=t.closest("[data-rbdel]");if(dl){rbPays.splice(+dl.dataset.rbdel,1);rbRender();return}});
+document.addEventListener("change",e=>{const t=e.target;if(!t.closest("#rbdlg"))return;const f=t.closest("[data-rbf]");if(f){const [k,n]=f.dataset.rbf.split("|");rbPays[+k][n]=n==="amount"?(t.value===""?"":Math.max(0,Math.round(+t.value||0))):t.value;rbRender();return}
+  const m=t.closest("[data-rbmv]");if(m){rbAsg[m.dataset.rbmv]=m.value;rbRender()}});
 
 /* ===== Material cost (implant, bone graft, membrane…) taken off before the dentist share ===== */
 const MAT_START="2026-12-23";
@@ -7546,7 +7583,7 @@ function supSync(id){const inp=$(id);if(!inp)return;let sel=inp.previousElementS
   sel.innerHTML=`<option value="">— Choose supplier —</option>`+list.map(x=>`<option${x.toLowerCase()===v.toLowerCase()?" selected":""}>${esc(x)}</option>`).join("")+`<option value="+">+ Add other supplier…</option>`;
   if(v){const o=[...sel.options].find(o=>o.value.toLowerCase()===v.toLowerCase());if(o)sel.value=o.value}inp.hidden=true}
 /* updates install themselves: when a newer version is published, the app refreshes on its own at a safe moment */
-const APP_BUILD="ds-v262";let updShown=false,updTarget="",updTimer=null;
+const APP_BUILD="ds-v263";let updShown=false,updTarget="",updTimer=null;
 function updSafe(){if(document.querySelector("dialog[open]"))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(pvReal)return false;if(typeof window.__pend==="number"&&window.__pend)return false;return true}
 /* Updates never interrupt someone using the app: a new version loads when the app is next opened
    (fresh start, or coming back after 30+ minutes away), or straight away if they tap "Update now". */
