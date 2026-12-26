@@ -78,7 +78,7 @@ let fs,C=null,HOLDS={},day="",time="",busyTry=0,picked=false,dsel="",K={n:"",p:"
 function fail(msg){$("app").innerHTML=`<div class="card ok"><h2>${esc(msg)}</h2>${C&&C.phone?`<a class="btn wa" href="https://wa.me/${waNum(C.phone)}">Message us on WhatsApp</a>`:""}</div>`}
 async function load(){
   try{firebase.initializeApp(window.FIREBASE_CONFIG);fs=firebase.firestore()}catch(e){}
-  try{const s=await fs.collection("publicSlots").doc(code).get();if(!s.exists){fail("Online booking isn't available for this clinic.");return}C=s.data()}catch(e){fail("Couldn't load. Check your internet and try again.");return}
+  try{const s=await fs.collection("publicSlots").doc(code).get();if(!s.exists){fail("Online booking isn't available for this clinic.");return}C=s.data();window.BC=C}catch(e){fail("Couldn't load. Check your internet and try again.");return}
   document.title="Book an appointment · "+(C.name||"Dental clinic");
   if(!C.on){fail("Online booking is closed right now. Please call or WhatsApp the clinic.");return}
   await loadHolds();render()}
@@ -101,7 +101,7 @@ function render(){const hasD=C.pick!==false&&(C.dentists||[]).length>0;if(!hasD)
   $("app").innerHTML=`<div class="hd">${logo}<div><h1>${esc(C.name||"Dental clinic")}</h1><p>${C.tagline?esc(C.tagline)+" · ":""}Book an appointment</p></div></div>
   ${C.msg?`<div class="msg">${esc(C.msg)}</div>`:""}
   <div class="card"><h2><span class="n">1</span>Choose a date</h2><div class="days" id="days">${days.map(d=>{const f=freeCount(d,dent),t=d===ymd(new Date())?"Today":d===addDays(ymd(new Date()),1)?"Tmrw":dName(d);return `<button type="button" class="day" data-day="${d}" aria-pressed="${picked&&d===day}" ${f?"":"disabled"}><small>${t}</small><b>${+d.slice(8)}</b><i>${f?f+" free":"Full"}</i></button>`}).join("")||`<p class="none">No days open for booking right now.</p>`}</div></div>
-  ${st2?`<div class="card dent-card rv" id="s2"><h2><span class="n">2</span>Choose a dentist</h2><select id="f-dent" aria-label="Choose a dentist" class="dent-pick" required><option value=""${dent?"":" selected"} disabled>Choose Dentist</option>${C.dentists.map(x=>`<option value="${esc(x.name)}"${x.name===dent?" selected":""}>${esc(x.name)}${x.title?" · "+esc(x.title):""}</option>`).join("")}</select>${dent?(()=>{const x=C.dentists.find(y=>y.name===dent);return x&&x.days?`<p class="none" style="margin-top:6px">🕒 ${esc(dent)}: ${esc(x.days.slice().sort((a,b)=>a-b).map(v=>["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][v]).join(", "))} · ${fmtT(x.from)} – ${fmtT(x.to)}</p>`:""})():""}</div>`:""}
+  ${st2?`<div class="card dent-card rv" id="s2"><h2><span class="n">2</span>Choose a dentist</h2><select id="f-dent" aria-label="Choose a dentist" class="dent-pick" required><option value=""${dent?"":" selected"} disabled>Choose Dentist</option>${C.dentists.map(x=>`<option value="${esc(x.name)}"${x.name===dent?" selected":""}>${esc(x.name)}${x.title?" · "+esc(x.title):""}${day&&(x.off||[]).includes(day)?" · away":""}</option>`).join("")}</select>${dent?(()=>{const x=C.dentists.find(y=>y.name===dent);return x&&x.days?`<p class="none" style="margin-top:6px">🕒 ${esc(dent)}: ${esc(x.days.slice().sort((a,b)=>a-b).map(v=>["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][v]).join(", "))} · ${fmtT(x.from)} – ${fmtT(x.to)}</p>`:""})():""}</div>`:""}
   ${st3?`<div class="card rv" id="s3"><h2><span class="n">${hasD?3:2}</span>Choose a time${day?` · ${esc(dLong(day))}`:""}</h2>${day?(()=>{const ts=slotsFor(day).map(t=>[t,slotState(day,t,dent)]).filter(([,s])=>s!=="past"&&s!=="off");return ts.length?`<div class="times">${ts.map(([t,s])=>`<button type="button" class="tm" data-time="${t}" aria-pressed="${t===time}" ${s==="free"?"":"disabled"} aria-label="${fmtT(t)}${s==="free"?"":" booked"}">${fmtT(t)}</button>`).join("")}</div><div class="legend"><span>Free</span><span class="b">Already booked</span></div>`:`<p class="none">${dent?"This dentist has no free times on this day. Please choose another date or dentist.":"No times left on this day."}</p>`})():""}${st4?"":`<p class="err" id="err3" hidden></p>`}</div>`:""}
   ${st4?`<div class="card rv" id="s4"><h2><span class="n">${hasD?4:3}</span>Your details</h2>
   <label for="f-name">Patient's name</label><input id="f-name" autocomplete="name" maxlength="60" value="${esc(keep.n)}" placeholder="Full name">
@@ -120,7 +120,7 @@ function err(m){const x=$("err")||$("err3");if(!x)return alert(m);x.textContent=
 async function book(){const name=$("f-name").value.trim().replace(/\s+/g," "),phone=$("f-phone").value.trim(),dent=dsel;
   if($("f-dent")&&!dent){$("f-dent").focus();$("f-dent").scrollIntoView({block:"center",behavior:"smooth"});return err("Please choose a dentist.")}if(!day||!time)return err("Please choose a day and a time.");if(name.length<2)return err("Please write the patient's name.");if(!waNum(phone))return err("Please write a valid mobile number, e.g. 0300 1234567.");
   const b=$("go");b.disabled=true;b.textContent="Booking…";
-  try{const fresh=await fs.collection("publicSlots").doc(code).get();if(fresh.exists)C=fresh.data();await loadHolds();
+  try{const fresh=await fs.collection("publicSlots").doc(code).get();if(fresh.exists){C=fresh.data();window.BC=C}await loadHolds();
     if(slotState(day,time,dent)!=="free"){time="";render();err("Sorry, that time was just booked. Please choose another time.");return}
     const k=time.replace(":",""),b0=((C.busy||{})[day]||{})[k],start=(b0?b0.n:0)+holdsAt(day,toMin(time))+1;let hold="";
     for(let i=Math.max(1,start);i<=(C.chairs||2);i++){const id=`${day}_${k}_${i}`;try{await fs.collection("slotHolds").doc(code).collection("h").doc(id).set({date:day,time,at:new Date().toISOString()});hold=id;break}catch(x){}}
@@ -135,7 +135,8 @@ async function book(){const name=$("f-name").value.trim().replace(/\s+/g," "),ph
 load();
 })();
 
-/* Quick answers for patients (built in, free) */
+/* Quick answers for patients (built in, free). The clinic details live inside the booking code above, so read them through window.BC */
+Object.defineProperty(window,"C",{get(){return window.BC||null},configurable:true});
 const WD=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 function askA(k){const nm=C.name||"the clinic",ph=C.phone||"",fmtT=t=>{const [h,m]=String(t).split(":").map(Number);return (h%12||12)+":"+String(m||0).padStart(2,"0")+(h<12?" AM":" PM")};
   const days=(C.days||[1,2,3,4,5,6]).slice().sort().map(d=>WD[d]).join(", ");

@@ -4386,6 +4386,10 @@ function wxRender(){const box=$("d-wx"),card=$("d-clockc");if(!box||!card)return
 setTimeout(()=>wxLoad(),1500);setInterval(()=>{if(document.visibilityState==="visible")wxLoad()},10*60000);
 
 /* ================= ONLINE BOOKING (book.html for Instagram / Facebook) ================= */
+/* asked for on 26 Dec 2026: Dr Shazia and Dr Faizan are away 7–19 Jan 2027 (added once; change it any time in Online booking → Dentist timings → Away on) */
+setInterval(()=>{try{if((CLINIC||"")!=="alawan"||!SET_LOADED||!SET||SET.leaveSeed2701||myRole()!=="admin")return;const dh={...(SET.dhours||{})},add=dOffParse("2027-01-07 to 2027-01-19");let hit=0;
+  for(const d of dentists()){if(!/^dr\.?\s*(shazia|faizan)/i.test(d.name||""))continue;const h=dHours(d.name);dh[d.name]={days:h.days,from:h.from,to:h.to,online:h.online,off:[...new Set([...h.off,...add])].sort()};hit++}
+  if(!hit)return;saveSet({...SET,dhours:dh,leaveSeed2701:true},{sys:true});obLastPub="";setTimeout(()=>obPublish(true),500)}catch(e){}},4000);
 /* dentist working hours */
 const DAYS3=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 function dHours(n){const h=(SET.dhours||{})[n],c=S().clinic;return {days:(h&&h.days)||c.days||[1,2,3,4,5,6],from:(h&&h.from)||c.open||"10:00",to:(h&&h.to)||c.close||"20:00",online:!(h&&h.online===false),off:(h&&Array.isArray(h.off))?h.off:[],set:!!h}}
@@ -7604,7 +7608,7 @@ function supSync(id){const inp=$(id);if(!inp)return;let sel=inp.previousElementS
   sel.innerHTML=`<option value="">— Choose supplier —</option>`+list.map(x=>`<option${x.toLowerCase()===v.toLowerCase()?" selected":""}>${esc(x)}</option>`).join("")+`<option value="+">+ Add other supplier…</option>`;
   if(v){const o=[...sel.options].find(o=>o.value.toLowerCase()===v.toLowerCase());if(o)sel.value=o.value}inp.hidden=true}
 /* updates install themselves: when a newer version is published, the app refreshes on its own at a safe moment */
-const APP_BUILD="ds-v265";let updShown=false,updTarget="",updTimer=null;
+const APP_BUILD="ds-v266";let updShown=false,updTarget="",updTimer=null;
 function updSafe(){if(document.querySelector("dialog[open]"))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(pvReal)return false;if(typeof window.__pend==="number"&&window.__pend)return false;return true}
 /* Updates never interrupt someone using the app: a new version loads when the app is next opened
    (fresh start, or coming back after 30+ minutes away), or straight away if they tap "Update now". */
