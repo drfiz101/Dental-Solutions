@@ -86,7 +86,7 @@ async function loadHolds(){HOLDS={};try{const q=await fs.collection("slotHolds")
 function openDays(){const out=[],t=ymd(new Date()),off=new Set(C.off||[]);for(let i=0;i<=(C.ahead||14);i++){const d=addDays(t,i),wd=new Date(d+"T00:00:00").getDay();if((C.days||[1,2,3,4,5,6]).includes(wd)&&!off.has(d))out.push(d)}return out}
 const STEP=()=>Math.max(15,+C.step||60),SUB=()=>Math.max(5,+C.slot||30);
 function holdsAt(d,m){let n=0;for(const k in HOLDS){const [hd,ht]=k.split("_");if(hd!==d)continue;const s=toMin(ht.slice(0,2)+":"+ht.slice(2));if(s<=m&&m<s+STEP())n+=HOLDS[k]}return n}
-function works(x,d,t){if(!x)return true;const wd=new Date(d+"T00:00:00").getDay(),s0=toMin(t),e0=s0+STEP();return (!x.days||x.days.includes(wd))&&(!x.from||s0>=toMin(x.from))&&(!x.to||e0<=toMin(x.to))}
+function works(x,d,t){if(!x)return true;const wd=new Date(d+"T00:00:00").getDay(),s0=toMin(t),e0=s0+STEP();return (!x.off||!x.off.includes(d))&&(!x.days||x.days.includes(wd))&&(!x.from||s0>=toMin(x.from))&&(!x.to||e0<=toMin(x.to))}
 function dentFree(x,d,t){for(let m=toMin(t);m<toMin(t)+STEP();m+=SUB()){const b=((C.busy||{})[d]||{})[fromMin(m).replace(":","")];if(b&&((b.d||[]).includes(x.name)||b.u))return false}return works(x,d,t)}
 function slotState(d,t,dent){const now=new Date(),lim=new Date(now.getTime()+(C.minNotice||60)*60000);if(new Date(d+"T"+t+":00")<lim)return "past";const ch=C.chairs||2;
   for(let m=toMin(t);m<toMin(t)+STEP();m+=SUB()){const b=((C.busy||{})[d]||{})[fromMin(m).replace(":","")];if((b?b.n:0)+holdsAt(d,m)>=ch)return "busy"}
