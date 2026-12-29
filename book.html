@@ -76,9 +76,11 @@ const dName=s=>new Date(s+"T00:00:00").toLocaleDateString("en-GB",{weekday:"shor
 const waNum=p=>{let d=String(p||"").replace(/\D/g,"");if(d.startsWith("0092"))d=d.slice(2);if(d.startsWith("92"))d=d;else if(d.startsWith("0"))d="92"+d.slice(1);else if(d.length===10&&d.startsWith("3"))d="92"+d;return /^923\d{9}$/.test(d)?d:""};
 let fs,C=null,HOLDS={},day="",time="",busyTry=0,picked=false,dsel="",K={n:"",p:"",tr:"",note:""},shown=1;
 function fail(msg){$("app").innerHTML=`<div class="card ok"><h2>${esc(msg)}</h2>${C&&C.phone?`<a class="btn wa" href="https://wa.me/${waNum(C.phone)}">Message us on WhatsApp</a>`:""}</div>`}
+/* Backstop asked for on 26 Dec 2026: Dr Shazia and Dr Faizan are on leave 7-19 Jan 2027. Added here too, because the app has not been updating the booking data. */
+function leaveFix(c){if(code!=="alawan"||!c||!c.dentists)return;const add=[];for(let d=new Date("2027-01-07T00:00:00");d<=new Date("2027-01-19T00:00:00");d.setDate(d.getDate()+1))add.push(ymd(d));for(const x of c.dentists){if(/^dr\.?\s*(shazia|faizan)/i.test(x.name||""))x.off=[...new Set([...(x.off||[]),...add])]}}
 async function load(){
   try{firebase.initializeApp(window.FIREBASE_CONFIG);fs=firebase.firestore()}catch(e){}
-  try{const s=await fs.collection("publicSlots").doc(code).get();if(!s.exists){fail("Online booking isn't available for this clinic.");return}C=s.data();window.BC=C}catch(e){fail("Couldn't load. Check your internet and try again.");return}
+  try{const s=await fs.collection("publicSlots").doc(code).get();if(!s.exists){fail("Online booking isn't available for this clinic.");return}C=s.data();leaveFix(C);window.BC=C}catch(e){fail("Couldn't load. Check your internet and try again.");return}
   document.title="Book an appointment · "+(C.name||"Dental clinic");
   if(!C.on){fail("Online booking is closed right now. Please call or WhatsApp the clinic.");return}
   await loadHolds();render()}
@@ -120,7 +122,7 @@ function err(m){const x=$("err")||$("err3");if(!x)return alert(m);x.textContent=
 async function book(){const name=$("f-name").value.trim().replace(/\s+/g," "),phone=$("f-phone").value.trim(),dent=dsel;
   if($("f-dent")&&!dent){$("f-dent").focus();$("f-dent").scrollIntoView({block:"center",behavior:"smooth"});return err("Please choose a dentist.")}if(!day||!time)return err("Please choose a day and a time.");if(name.length<2)return err("Please write the patient's name.");if(!waNum(phone))return err("Please write a valid mobile number, e.g. 0300 1234567.");
   const b=$("go");b.disabled=true;b.textContent="Booking…";
-  try{const fresh=await fs.collection("publicSlots").doc(code).get();if(fresh.exists){C=fresh.data();window.BC=C}await loadHolds();
+  try{const fresh=await fs.collection("publicSlots").doc(code).get();if(fresh.exists){C=fresh.data();leaveFix(C);window.BC=C}await loadHolds();
     if(slotState(day,time,dent)!=="free"){time="";render();err("Sorry, that time was just booked. Please choose another time.");return}
     const k=time.replace(":",""),b0=((C.busy||{})[day]||{})[k],start=(b0?b0.n:0)+holdsAt(day,toMin(time))+1;let hold="";
     for(let i=Math.max(1,start);i<=(C.chairs||2);i++){const id=`${day}_${k}_${i}`;try{await fs.collection("slotHolds").doc(code).collection("h").doc(id).set({date:day,time,at:new Date().toISOString()});hold=id;break}catch(x){}}
