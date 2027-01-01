@@ -499,7 +499,8 @@ body.pv-on{padding-bottom:64px}body.pv-on .shell,body.pv-on main{outline:3px das
   .row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name step";gap:10px;padding:11px 12px 11px 13px;border-left:3px solid transparent;align-items:center}
   .row.st-out{border-left-color:var(--bad)}.row.st-low{border-left-color:var(--warn)}
   .name{grid-area:name;cursor:pointer;min-width:0}.stepper{grid-area:step}
-  .statuscell,.unit,.min,.acts,.name .meta,.name .iu{display:none!important}
+  .statuscell,.unit,.min,.acts,.name .meta{display:none!important}
+  .name .iu{margin-top:6px;gap:5px;flex-wrap:wrap;max-width:100%}.name .iub{padding:4px 10px;min-height:32px;font-size:.78rem;white-space:nowrap}.name .iuc{font-size:.78rem;padding:4px 8px;white-space:nowrap}
   .name strong{font-size:.97rem;font-weight:650;display:block;line-height:1.25}
   .name .rsub{display:flex!important}
   .row .stepper button{width:32px;height:34px}.row .stepper input{width:42px}
@@ -2656,7 +2657,7 @@ function rowHTML(i){
   const dis=canWrite?"":"disabled";
   const sub2=[i.note?"🏷 "+esc(i.note):"",i.price?`${rs(i.price)} / ${esc(i.unit||"unit")}`:esc(i.unit||""),i.supplier?esc(i.supplier):""].filter(Boolean).join(" · ");
   return `<div class="row st-${s}" role="row" data-id="${esc(i.id)}">
-    <div class="name" data-isheet><strong>${esc(i.name)}</strong><div class="rsub">${(query||statusF||!activeSub)?`<span class="stag" style="--sc:${secCol(i.sub)}">${esc(subName(i.sub))}</span>`:""}<span class="sdot ${s}">${LABEL[s]}</span>${sub2?`<span class="rs2">${sub2}</span>`:""}${+i.inUse?`<span class="rs3">${+i.inUse} in use</span>`:""}${d!==null&&d<=60?`<span class="rs3 bad">Exp ${esc(fmtDate(i.expiry))}</span>`:""}</div>${meta.length?`<div class="meta">${meta.join("")}</div>`:""}${i.asset?"":`<div class="iu">${+i.inUse?`<span class="iuc on">In use <b>${+i.inUse}</b></span>`:""}<button type="button" class="iub" data-iuopen ${dis||((+i.qty||0)<=0?"disabled":"")} title="Take one out of stock and start using it">Open one</button>${+i.inUse?`<button type="button" class="iub" data-iudone ${dis} title="The opened one is used up">Finished</button>`:""}</div>`}</div>
+    <div class="name" data-isheet><strong>${esc(i.name)}</strong><div class="rsub">${(query||statusF||!activeSub)?`<span class="stag" style="--sc:${secCol(i.sub)}">${esc(subName(i.sub))}</span>`:""}<span class="sdot ${s}">${LABEL[s]}</span>${sub2?`<span class="rs2">${sub2}</span>`:""}${+i.inUse&&i.asset?`<span class="rs3">${+i.inUse} in use</span>`:""}${d!==null&&d<=60?`<span class="rs3 bad">Exp ${esc(fmtDate(i.expiry))}</span>`:""}</div>${meta.length?`<div class="meta">${meta.join("")}</div>`:""}${i.asset?"":`<div class="iu">${+i.inUse?`<span class="iuc on">In use <b>${+i.inUse}</b></span>`:""}<button type="button" class="iub" data-iuopen ${dis||((+i.qty||0)<=0?"disabled":"")} title="Take one out of stock and start using it">Open one</button>${+i.inUse?`<button type="button" class="iub" data-iudone ${dis} title="The opened one is used up">Finished</button>`:""}</div>`}</div>
     <div class="stepper"><button data-step="-1" aria-label="Decrease ${esc(i.name)}" ${dis}>−</button><input class="qty" id="q-${esc(i.id)}" type="number" min="0" inputmode="numeric" value="${i.qty??""}" placeholder="—" aria-label="${esc(i.name)} in stock" ${dis}><button data-step="1" aria-label="Increase ${esc(i.name)}" ${dis}>+</button></div>
     <div class="unit">${esc(i.unit)}</div>
     <div class="min num${i.asset?" na":""}">${i.asset?`<span class="noreorder">No reorder</span>`:(i.min??0)}</div>
@@ -7626,7 +7627,7 @@ function supSync(id){const inp=$(id);if(!inp)return;let sel=inp.previousElementS
   sel.innerHTML=`<option value="">— Choose supplier —</option>`+list.map(x=>`<option${x.toLowerCase()===v.toLowerCase()?" selected":""}>${esc(x)}</option>`).join("")+`<option value="+">+ Add other supplier…</option>`;
   if(v){const o=[...sel.options].find(o=>o.value.toLowerCase()===v.toLowerCase());if(o)sel.value=o.value}inp.hidden=true}
 /* updates install themselves: when a newer version is published, the app refreshes on its own at a safe moment */
-const APP_BUILD="ds-v269";let updShown=false,updTarget="",updTimer=null;
+const APP_BUILD="ds-v270";let updShown=false,updTarget="",updTimer=null;
 function updSafe(){if(document.querySelector("dialog[open]"))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(pvReal)return false;if(typeof window.__pend==="number"&&window.__pend)return false;return true}
 /* Updates never interrupt someone using the app: a new version loads when the app is next opened
    (fresh start, or coming back after 30+ minutes away), or straight away if they tap "Update now". */
