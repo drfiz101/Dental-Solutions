@@ -207,6 +207,8 @@ body.hf-lab [data-main="lab"],body.hf-inventory [data-main="inventory"],body.hf-
 .cfday{border-top:1px solid var(--line);padding-top:6px;margin-top:4px}.cfday .cfr{border-top:0;padding:4px 0}.cfdd{margin:2px 0;font-size:.75rem;font-weight:800;color:var(--muted)}
 .bgrp{border-bottom:1px solid var(--line)}.bgrp>.brow{border-bottom:0}.bgtog{margin:-6px 0 8px 16px;font-size:.82rem}.brow.bsub{padding-left:28px;background:var(--surface-2,#f6f4f9);min-height:0}
 .rbp{display:grid;grid-template-columns:1fr 90px 1fr 26px;gap:6px;align-items:center;margin-bottom:6px}.rbp input,.rbp select{height:38px;border-radius:9px;border:1px solid var(--line);padding:0 6px;font:inherit;min-width:0;width:100%}.rbp input[data-rbf$="|bank"]{grid-column:1/4}
+
+.xtchip{display:inline-block;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:99px;background:#FFF4E5;color:#8A4B00;border:1px solid #F3D3A6;white-space:nowrap;margin-left:4px}.xtrow{align-items:center;text-align:left;gap:10px}.xtcard{margin-top:14px}
 </style>
 <style>
 /* Layout: clinic header + status filters, horizontally scrolling category tabs, one dense stock table that becomes cards on phones */
@@ -1683,6 +1685,24 @@ var iv=setInterval(function(){try{var ready=(typeof CLINIC!=="undefined"&&CLINIC
       <button type="button" class="btn danger-outline" id="removeBtn">Delete item</button>
       <div><button type="button" class="btn" id="cancelBtn">Cancel</button><button type="submit" class="btn primary" id="saveBtn">Save</button></div>
     </div>
+  </form>
+</dialog>
+<dialog id="xtdlg">
+  <form class="dlg" id="xtform" novalidate>
+    <h2 id="xt-title">Treatment done elsewhere</h2>
+    <p class="muted small" style="margin:-6px 0 4px">For the patient's history only. It is not billed and no dentist share is counted.</p>
+    <div class="field"><label for="xt-tr">Treatment</label><input id="xt-tr" list="xt-trs" maxlength="80" placeholder="e.g. Root canal, Filling, Extraction, Crown"><datalist id="xt-trs"></datalist></div>
+    <div class="grid2">
+      <div class="field"><label for="xt-teeth">Teeth</label><input id="xt-teeth" maxlength="40" placeholder="e.g. 36 or 11, 21"></div>
+      <div class="field"><label for="xt-date">When</label><input id="xt-date" maxlength="30" placeholder="e.g. 2024, or Mar 2025"></div>
+      <div class="field"><label for="xt-by">Done by (doctor)</label><input id="xt-by" maxlength="60" placeholder="Other doctor's name, if known"></div>
+      <div class="field"><label for="xt-where">Where</label><select id="xt-where"><option>Other clinic</option><option>Other practice</option><option>Hospital</option><option>Abroad</option><option>Not known</option></select></div>
+    </div>
+    <div class="field"><label for="xt-place">Clinic / hospital name</label><input id="xt-place" maxlength="80" placeholder="Optional, e.g. LRH Peshawar"></div>
+    <div class="field"><label for="xt-note">Notes</label><input id="xt-note" maxlength="160" placeholder="Optional, e.g. crown loose, RCT needs redo"></div>
+    <p class="perr" id="xt-err" hidden></p>
+    <button type="button" class="btn danger-outline" id="xt-del" hidden style="align-self:flex-start">Delete this entry</button>
+    <div class="actions"><span></span><div><button type="button" class="btn" id="xt-cancel">Cancel</button><button type="submit" class="btn primary">Save</button></div></div>
   </form>
 </dialog>
 <dialog id="pdlg">
@@ -3384,9 +3404,9 @@ function renderPatDetail(id){setTimeout(loadXThumbs,0);
     <div class="lcol" style="min-width:0"><div class="card" data-sec="chart"><div class="dh"><h3>Tooth chart</h3><button type="button" class="btn small chtog" data-chtog aria-pressed="${shT}">${shT?"Hide details":"Show details"}</button></div><p class="muted small" style="margin:-4px 0 10px">Tap a tooth, then choose its condition. Upper jaw on top, patient's right on your left.</p>
       <div class="jaw jrow"><div class="teeth">${UPPER.map(tooth).join("")}</div><div class="midline"></div><div class="teeth">${LOWER.map(tooth).join("")}</div></div>
       <div class="tpal"${!toothSel&&!shT?" hidden":""}>${toothSel?`<b>Tooth ${toothSel}:</b>`+Object.entries(TOOTH_ST).map(([k,v])=>`<button type="button" class="tbtn tpb${teeth[toothSel]===k?" on":""}" data-tst="${k}">${toothPic(toothSel,k,"tsm")}${v}</button>`).join("")+`<button type="button" class="tbtn" data-tst="">Healthy</button><button type="button" class="tbtn plan" data-tpadd="${toothSel}">+ Plan treatment</button>`:Object.entries(TOOTH_ST).map(([k,v])=>`<span class="tleg tpb">${toothPic(16,k,"tsm")}${v}</span>`).join("")+`<span class="tleg hxl">● Treated (has bill)</span><span class="tleg pll">▁ Planned</span>`}</div>
-      ${toothSel?`<div class="thist"><h4>Tooth ${toothSel}: treatment history</h4>${(TH[toothSel]||[]).length?TH[toothSel].map(h=>`<button class="kv kvb" data-bopen="${esc(h.id)}"><span>${esc(fmtDate(h.d))} · ${esc(h.t)}</span><small>${esc(h.no||"")}</small></button>`).join(""):`<p class="muted small" style="margin:0">No treatment billed on this tooth yet.</p>`}</div>`:(shT&&Object.keys(TH).length?`<div class="txsum"><span class="muted">Treated:</span>${Object.keys(TH).map(Number).sort((a,b)=>a-b).map(n=>`<span><b>${n}</b> ${esc([...new Set(TH[n].map(h=>h.t))].join(", "))}</span>`).join("")}</div>`:"")}
+      ${toothSel?`<div class="thist"><h4>Tooth ${toothSel}: treatment history</h4>${(TH[toothSel]||[]).length?TH[toothSel].map(h=>`<button class="kv kvb" data-bopen="${esc(h.id)}"><span>${esc(fmtDate(h.d))} · ${esc(h.t)}</span><small>${esc(h.no||"")}</small></button>`).join(""):(xtForTooth(p,toothSel).length?"":`<p class="muted small" style="margin:0">No treatment billed on this tooth yet.</p>`)}${xtForTooth(p,toothSel).map(x=>`<div class="kv"><span>${esc(x.when||"")}${x.when?" · ":""}${esc(x.tr)} <span class="xtchip">Done elsewhere</span></span><small>${esc(xtWho(x))}</small></div>`).join("")}</div>`:(shT&&Object.keys(TH).length?`<div class="txsum"><span class="muted">Treated:</span>${Object.keys(TH).map(Number).sort((a,b)=>a-b).map(n=>`<span><b>${n}</b> ${esc([...new Set(TH[n].map(h=>h.t))].join(", "))}</span>`).join("")}</div>`:"")}
     </div>
-    <div data-sec="treat">${FIX246()?(planCard(p)||planEmptyCard(p))+propMore(p):propCard(p)+planCard(p)}</div><div data-sec="xray">${xrCard(p)}${rxCard(p)}</div></div>
+    <div data-sec="treat">${FIX246()?(planCard(p)||planEmptyCard(p))+propMore(p):propCard(p)+planCard(p)}${xtCard(p,id)}</div><div data-sec="xray">${xrCard(p)}${rxCard(p)}</div></div>
     <div class="side">
       <div class="card" data-sec="treat"><div class="dh"><h3>Account</h3><span style="display:flex;gap:6px;flex-wrap:wrap">${rbOK()?`<button class="btn small" data-rbopen="${esc(id)}">🛠 Rebuild bills</button>`:""}${cfOK()?`<button class="btn small" data-pcase="${esc(id)}">📁 Case file</button>`:""}<button class="btn small" data-pstmt>Statement PDF</button></span></div><div class="kv"><span>Total paid</span><b>${rs(paid)}</b></div>${(()=>{const pl=planOf(p),u=pl.items.length?planBillGap(pl).unb:0;
         if(pl.items.length){const pIds=new Set(pl.items.map(i=>i.billId).filter(Boolean)),g2=planBillGap2(pl),othB=Object.entries(B).filter(([bid,b])=>b.patientId===id&&!pIds.has(bid)).reduce((a,[,b])=>a+billCalc(b).bal,0),othL=Object.entries(g2.extra||{}).reduce((a,[bid,x])=>a+Math.min(x,B[bid]?billCalc(B[bid]).bal:0),0),oth=othB+othL,onPlan=bal-oth;
@@ -5936,6 +5956,22 @@ function refCard(f,t){if(!canShares())return "";const rows=refData(f,t);
   ${rows.length?`<div class="shl">${rows.map(r=>`<div class="shi"><div class="shh"><b>${esc(r.name)}</b><span>${pl(r.n,"patient")} referred${r.unset?` · <span class="pend">${r.unset} bill${r.unset>1?"s":""} without an amount</span>`:""}</span>${r.due>0?`<button type="button" class="btn small primary" data-refpay="${esc(r.name)}" data-refdue="${r.due}">Pay ${rs(r.due)}</button>`:`<span class="chip2 ok">Paid ✓</span>`}</div>
     <div class="shg"><div><small>Patients</small>${r.n}</div><div class="shd"><small>Paid this period</small>${rs(r.paid)}</div><div><small>Paid all time</small>${rs(refPaidAll(r.name))}</div></div></div>`).join("")}</div>`:`<p class="muted small" style="margin:0">No referrals yet. On a bill, fill <b>Referred by</b> and the referral cash amount.</p>`}</div>`}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-refpay]");if(!b||!canShares())return;openEx(null,{cat:"Referral payment",dentist:b.dataset.refpay||"",amount:+b.dataset.refdue||"",note:b.dataset.refpay?"Referral fee":""})});
+/* v271: treatment done by other doctors / clinics / hospitals (history only, never billed) */
+const xtList=p=>Array.isArray(p&&p.ext)?p.ext:[];
+const xtWho=x=>[x.by,x.place||(x.where&&x.where!=="Not known"?x.where:""),].filter(Boolean).join(" · ")||(x.where||"");
+const xtTeethOf=x=>String(x.teeth||"").split(/[^0-9]+/).filter(Boolean).map(Number);
+const xtForTooth=(p,t)=>xtList(p).filter(x=>xtTeethOf(x).includes(+t));
+function xtCard(p,id){const L=xtList(p);return `<div class="card xtcard"><div class="dh"><h3>🏥 Done elsewhere</h3><button type="button" class="btn small" data-xtadd="${esc(id)}">+ Add</button></div>${L.length?L.map((x,k)=>`<button type="button" class="kv kvb xtrow" data-xtedit="${esc(id)}" data-k="${k}"><span><b>${esc(x.tr)}</b>${x.teeth?` · Tooth ${esc(x.teeth)}`:""}<br><small class="muted">${esc([x.when,xtWho(x)].filter(Boolean).join(" · "))}${x.note?" · "+esc(x.note):""}</small></span><span class="xtchip">${esc(x.where||"Elsewhere")}</span></button>`).join(""):`<p class="muted small" style="margin:0">Treatment this patient had from another doctor, clinic or hospital. It stays in the history and is not billed.</p>`}</div>`}
+let xtPid=null,xtK=-1;
+function openXt(pid,k){xtPid=pid;xtK=k;const x=k>=0?xtList(P[pid])[k]:{};$("xt-title").textContent=k>=0?"Edit treatment done elsewhere":"Treatment done elsewhere";$("xt-tr").value=x.tr||"";$("xt-teeth").value=x.teeth||(typeof toothSel!=="undefined"&&toothSel&&k<0?String(toothSel):"");$("xt-date").value=x.when||"";$("xt-by").value=x.by||"";$("xt-where").value=x.where||"Other clinic";$("xt-place").value=x.place||"";$("xt-note").value=x.note||"";$("xt-err").hidden=true;$("xt-del").hidden=k<0;
+  try{$("xt-trs").innerHTML=["Root canal (RCT)","Filling","Extraction","Crown","Bridge","Implant","Denture","Scaling","Braces","Veneer","Surgery"].map(t=>`<option value="${esc(t)}">`).join("")}catch(_){}xtdlg.showModal()}
+document.addEventListener("click",e=>{const a=e.target.closest("[data-xtadd]");if(a){openXt(a.dataset.xtadd,-1);return}const ed=e.target.closest("[data-xtedit]");if(ed){openXt(ed.dataset.xtedit,+ed.dataset.k)}});
+document.addEventListener("DOMContentLoaded",()=>{},{once:true});
+setTimeout(()=>{try{$("xt-cancel").onclick=()=>xtdlg.close();
+  $("xtform").addEventListener("submit",e=>{e.preventDefault();const tr=$("xt-tr").value.trim();if(!tr){$("xt-err").textContent="Type the treatment.";$("xt-err").hidden=false;return}const p=P[xtPid];if(!p)return xtdlg.close();
+    const x={tr,teeth:$("xt-teeth").value.trim(),when:$("xt-date").value.trim(),by:$("xt-by").value.trim(),where:$("xt-where").value,place:$("xt-place").value.trim(),note:$("xt-note").value.trim(),at:new Date().toISOString()};
+    const L=[...xtList(p)];if(xtK>=0)L[xtK]={...L[xtK],...x};else L.push(x);cset("patients",xtPid,{...p,ext:L});xtdlg.close();toast(xtK>=0?"Updated":"Added to history: done elsewhere")});
+  $("xt-del").onclick=()=>{const p=P[xtPid];if(!p||xtK<0)return;if(!confirm("Delete this entry from the history?"))return;const L=xtList(p).filter((_,k)=>k!==xtK);cset("patients",xtPid,{...p,ext:L});xtdlg.close();toast("Deleted")}}catch(_){}} ,0);
 /* v269: all clinics - dentist shares on patient payments up to 31 Dec 2026 count as already paid (unless that bill has its own recorded dentist payment) */
 const shCut=()=>"2026-12-31";
 const shCutLbl="1 Jan 2027";
@@ -7627,7 +7663,7 @@ function supSync(id){const inp=$(id);if(!inp)return;let sel=inp.previousElementS
   sel.innerHTML=`<option value="">— Choose supplier —</option>`+list.map(x=>`<option${x.toLowerCase()===v.toLowerCase()?" selected":""}>${esc(x)}</option>`).join("")+`<option value="+">+ Add other supplier…</option>`;
   if(v){const o=[...sel.options].find(o=>o.value.toLowerCase()===v.toLowerCase());if(o)sel.value=o.value}inp.hidden=true}
 /* updates install themselves: when a newer version is published, the app refreshes on its own at a safe moment */
-const APP_BUILD="ds-v270";let updShown=false,updTarget="",updTimer=null;
+const APP_BUILD="ds-v271";let updShown=false,updTarget="",updTimer=null;
 function updSafe(){if(document.querySelector("dialog[open]"))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(pvReal)return false;if(typeof window.__pend==="number"&&window.__pend)return false;return true}
 /* Updates never interrupt someone using the app: a new version loads when the app is next opened
    (fresh start, or coming back after 30+ minutes away), or straight away if they tap "Update now". */
