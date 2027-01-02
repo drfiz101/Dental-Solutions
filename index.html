@@ -209,6 +209,19 @@ body.hf-lab [data-main="lab"],body.hf-inventory [data-main="inventory"],body.hf-
 .rbp{display:grid;grid-template-columns:1fr 90px 1fr 26px;gap:6px;align-items:center;margin-bottom:6px}.rbp input,.rbp select{height:38px;border-radius:9px;border:1px solid var(--line);padding:0 6px;font:inherit;min-width:0;width:100%}.rbp input[data-rbf$="|bank"]{grid-column:1/4}
 
 .xtchip{display:inline-block;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:99px;background:#FFF4E5;color:#8A4B00;border:1px solid #F3D3A6;white-space:nowrap;margin-left:4px}.xtrow{align-items:center;text-align:left;gap:10px}.xtcard{margin-top:14px}
+
+#newsdlg{margin:auto!important;inset:0!important;width:min(92vw,520px)!important;max-width:520px!important;max-height:84vh!important;border-radius:22px!important;padding:0!important;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.35);animation:nwpop .35s cubic-bezier(.2,1.4,.4,1)}
+#newsdlg::backdrop{background:rgba(10,20,30,.55);backdrop-filter:blur(3px)}
+@keyframes nwpop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+#newsdlg .nwdlg{padding:0!important;display:flex;flex-direction:column;max-height:84vh}
+#newsdlg .nwhero{display:flex;gap:14px;align-items:center;padding:20px 20px 16px;background:linear-gradient(135deg,#0F4C3A,#1F6FB2);color:#fff}
+#newsdlg .nwbadge{font-size:2rem;width:56px;height:56px;flex:none;display:grid;place-items:center;background:rgba(255,255,255,.16);border-radius:16px}
+#newsdlg .nwk{font-size:.72rem;letter-spacing:.14em;font-weight:800;opacity:.85}
+#newsdlg .nwhero h2{margin:2px 0 2px;color:#fff;font-size:1.45rem;line-height:1.2}
+#newsdlg .nwhero p{margin:0;font-size:.85rem;opacity:.9}
+#newsdlg #news-list{overflow:auto;padding:6px 18px;flex:1}
+#newsdlg .nwact{padding:12px 18px 16px;border-top:1px solid var(--line,#e3e8ee)}
+#newsdlg .nwok{width:100%;min-height:46px;font-size:1rem}
 </style>
 <style>
 /* Layout: clinic header + status filters, horizontally scrolling category tabs, one dense stock table that becomes cards on phones */
@@ -1810,11 +1823,10 @@ var iv=setInterval(function(){try{var ready=(typeof CLINIC!=="undefined"&&CLINIC
   <a class="wa" id="hlpWa" target="_blank" rel="noopener" style="margin-top:14px;justify-content:center"></a>
   <div class="actions"><span></span><button type="button" class="btn" data-close>Close</button></div>
 </div></dialog>
-<dialog id="newsdlg"><div class="dlg">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:0">✨ What's new</h2><button type="button" class="btn small" data-close>Close</button></div>
-  <p class="muted small" style="margin:4px 0 8px">New in Dental Solutions since you last looked.</p>
+<dialog id="newsdlg"><div class="dlg nwdlg">
+  <div class="nwhero"><div class="nwbadge">🎉</div><div><div class="nwk">DENTAL SOLUTIONS</div><h2>New things added</h2><p>Added to your app by the Dental Solutions team</p></div></div>
   <div id="news-list"></div>
-  <div class="actions"><span></span><button type="button" class="btn primary" data-close>Got it</button></div>
+  <div class="nwact"><button type="button" class="btn primary nwok" data-close>Got it 👍</button></div>
 </div></dialog>
 <dialog id="hfdlg"><div class="dlg">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:0">🧹 Show or hide features</h2><button type="button" class="btn small" data-close>Done</button></div>
@@ -2461,8 +2473,14 @@ document.addEventListener("click",e=>{if(e.target.closest("[data-gbk]")){openBk(
 /* ===== What's new: add an entry at the TOP of NEWS for every new feature; bump NEWS_V. Everyone sees it once at sign-in. ===== */
 const TOUR_FORCE=/mustafa|art\s*of\s*dent/i;
 const S_=()=>S();
-const NEWS_V=7;
+const NEWS_V=8;
 const NEWS=[
+ {v:8,ic:"🏥",t:"Treatment done elsewhere",x:"On a patient's Treatment tab, 🏥 Done elsewhere → + Add records treatment done by another doctor, clinic or hospital (treatment, teeth, when, who, where). It shows in the tooth history with a \"Done elsewhere\" tag. It is never billed and no dentist share is counted."},
+ {v:8,ic:"💵",t:"Record what you pay your dentists",x:"Reports → Dentist shares now shows Paid and Left to pay for each dentist, with 💵 Record payment (Cash, Bank transfer, Easypaisa, JazzCash or Cheque). You can also pay from a patient's bill. The dentist's 📄 Report lists every payment made to them. Shares up to 31 Dec 2026 count as already paid."},
+ {v:8,ic:"🧪",t:"Material and lab cost before the share",x:"Implant, crown, denture and other outsourced material or lab cost is taken off before the dentist's % is worked out. Set prices in Reports → Dentist shares → material prices."},
+ {v:8,ic:"📦",t:"Open one / Finished in Stock",x:"In Stock, tap Open one when a new syringe, bottle or box is opened: it leaves the stock count and shows as In use. Tap Finished when it is used up. Use + when new stock arrives."},
+ {v:8,ic:"🗓️",t:"Dentist away days on the booking page",x:"Set a dentist's leave dates in their working hours. The online booking page then shows that dentist as away and takes no bookings for them on those days."},
+ {v:8,only:"alawan",ic:"📁",t:"Case files and Bill check (admins)",x:"Reports → 📁 Case files shows each month's treatments and money, and a patient's full history. 🩺 Bill check lists patients whose bills don't match their treatment plan, so you can fix them."},
  {v:7,only:"!alawan",ic:"💵",t:"Easier payments",x:"✓ Visit done now lists every treatment with what's left to pay; type the amount received and it's taken off part-paid, then unpaid, then planned treatments. Extra money on a bill pays the patient's other bills. Booking shows treatments and payment left. Billing → Today shows only what was received today. Plan discounts update the bills. Admins get ↩ Undo at the top."},
  {v:6,only:"alawan",ic:"💵",t:"Payment when the visit is done",x:"In ✓ Visit done, the new Payment today box lists part-paid and unpaid treatments. Tap the ones being paid, or just type the amount received: it is taken off part-paid treatments first, then unpaid ones."},
  {v:6,only:"alawan",ic:"↩",t:"Undo (admins)",x:"Made a mistake? Tap ↩ Undo at the top to put back the last change you made on this device. It asks before undoing."},
@@ -7663,7 +7681,7 @@ function supSync(id){const inp=$(id);if(!inp)return;let sel=inp.previousElementS
   sel.innerHTML=`<option value="">— Choose supplier —</option>`+list.map(x=>`<option${x.toLowerCase()===v.toLowerCase()?" selected":""}>${esc(x)}</option>`).join("")+`<option value="+">+ Add other supplier…</option>`;
   if(v){const o=[...sel.options].find(o=>o.value.toLowerCase()===v.toLowerCase());if(o)sel.value=o.value}inp.hidden=true}
 /* updates install themselves: when a newer version is published, the app refreshes on its own at a safe moment */
-const APP_BUILD="ds-v271";let updShown=false,updTarget="",updTimer=null;
+const APP_BUILD="ds-v272";let updShown=false,updTarget="",updTimer=null;
 function updSafe(){if(document.querySelector("dialog[open]"))return false;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;if(pvReal)return false;if(typeof window.__pend==="number"&&window.__pend)return false;return true}
 /* Updates never interrupt someone using the app: a new version loads when the app is next opened
    (fresh start, or coming back after 30+ minutes away), or straight away if they tap "Update now". */
